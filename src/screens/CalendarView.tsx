@@ -6,6 +6,7 @@ import { amount, t } from '../lib/lang';
 import { src } from '../lib/native';
 import { blankEntry, live, open, useApp } from '../lib/store';
 import type { Entry } from '../lib/types';
+import { useWide } from '../lib/wide';
 import { Sheet } from '../ui/kit';
 import { EntryRow } from '../ui/Layouts';
 
@@ -17,7 +18,9 @@ export function CalendarView() {
   const [way, setWay] = useState(0);
   const [day, setDay] = useState<string>();
   const [empty, setEmpty] = useState<string>();
-  const [small, setSmall] = useState(false);
+  const [folded, setSmall] = useState(false);
+  // On its side, a tablet has the list next to the month, so nothing needs to fold.
+  const small = useWide() !== 2 && folded;
   const [jump, setJump] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const { days, months } = useMemo(() => {
@@ -59,7 +62,7 @@ export function CalendarView() {
   const at = empty ? new Date(`${empty}T12:00`).getTime() : 0;
 
   return (
-    <div className="tab">
+    <div className="tab caltab">
       <div className="bar calhead">
         <button className="grow which" onClick={() => setJump(true)} aria-label={t('Pilih bulan', 'Choose a month')}><h1>{MONTHS[m - 1]} <span className="soft">{y}</span></h1><ChevronDown size={20} /></button>
         <button className="icon" onClick={() => step(-1)} aria-label={t('Bulan sebelum', 'Previous month')}><ChevronLeft /></button>

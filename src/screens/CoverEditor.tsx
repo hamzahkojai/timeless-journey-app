@@ -71,7 +71,7 @@ export function CoverEditor({ bookId }: { bookId: string }) {
     setC((x) => ({ ...x, photo: m.kind === 'video' ? { ...m, view: m.thumb } : m }));
   };
   return (
-    <div className="screen">
+    <div className="screen covering">
       <div className="bar">
         <button className="icon" onClick={leave} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button>
         <h2 className="grow cut">{book.name}</h2>

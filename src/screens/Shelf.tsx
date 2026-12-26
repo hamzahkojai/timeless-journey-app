@@ -12,6 +12,7 @@ import { PACKS, question } from '../lib/prompts';
 import { begin } from '../lib/start';
 import { deleteBook, fail, live, newBook, nextQuestion, open, saveBook, useApp, visuals } from '../lib/store';
 import type { Book, Kid } from '../lib/types';
+import { useWide } from '../lib/wide';
 import { ask, askText, Sheet, useShade } from '../ui/kit';
 import { Cover, Pic } from '../ui/pieces';
 import { Envelope, go as goLetter } from './Letters';
@@ -75,6 +76,8 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
   const ask1 = question(settings.asked?.turn ?? 0, settings.myPrompts, settings.packsOff);
   useEffect(() => nextQuestion(), [today]);
   const { shade, onScroll } = useShade(60);
+  /** How many books stand on one board. */
+  const across = useWide() ? 4 : 2;
 
   const folders = useApp((s) => s.folders);
   const items = useApp((s) => s.items);
@@ -92,7 +95,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
   return (
     <div className="tab">
       {shade}
-      <div className="scroll tabbed" onScroll={onScroll} style={{ padding: undefined, paddingLeft: 0, paddingRight: 0 }}>
+      <div className="scroll tabbed home" onScroll={onScroll}>
         <div className="hello" style={{ background: skyCss(now) }}>
           <motion.div className="orb" initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 1.4, ease: [0.2, 0.8, 0.2, 1] }} />
           <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -105,6 +108,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
           </div>
         </div>
 
+        <div className="aside">
         <div className="question today">
           <button className="icon" style={{ position: 'absolute', right: 8, top: 8 }} aria-label={t('Soalan lain', 'Another question')} onClick={() => nextQuestion(true)}><RefreshCw size={18} /></button>
           <span className="small" style={{ color: '#8f4430', fontWeight: 600 }}>{t('Soalan hari ini', 'Today\'s question')}</span>
@@ -118,6 +122,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
           <button className="card row arrived" onClick={() => goLetter(arrived)}><Mail size={24} /><span className="grow"><strong>{t('Surat dah sampai', 'A letter has arrived')}</strong><br /><span className="small">{t(`Untuk ${toWhom(arrived)}, ditulis ${longDate(arrived.sealedAt!)}`, `For ${toWhom(arrived)}, written ${longDate(arrived.sealedAt!)}`)}</span></span><ChevronRight size={20} /></button>
         )}
 
+        </div>
         <div className="shelf">
           {list.map((b, i) => (
             <div className="slot" key={b.id}>
@@ -143,10 +148,10 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
             <div className="ledge" />
             <div className="label"><div className="soft">{t('Buku baru', 'New book')}</div></div>
           </div>
-          {list.length % 2 === 0 && <div className="slot" aria-hidden="true"><div className="stand" /><div className="ledge" /></div>}
+          {Array.from({ length: (across - ((list.length + 1) % across)) % across }, (_, i) => <div key={i} className="slot" aria-hidden="true"><div className="stand" /><div className="ledge" /></div>)}
         </div>
 
-        <div style={{ padding: '6px 18px 0', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 26 }}>
+        <div className="rest">
           <section>
             <button className="row" style={{ width: '100%', paddingBottom: 12 }} onClick={() => open({ name: 'vault' })}>
               <h2 className="grow">{t('Simpanan', 'Saved')}</h2>{sets.length > 0 && <span className="small soft">{t('Semua folder', 'All folders')}</span>}<ChevronRight size={20} />

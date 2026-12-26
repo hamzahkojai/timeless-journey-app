@@ -4,7 +4,7 @@ export const HEAD = 50;
 export const GAP = 3;
 export const COLS = 3;
 
-/** One line of the photo picker: the name of a day, or up to three of its photos. */
+/** One line of the photo picker: the name of a day, or some of its photos. */
 export interface Row<T> {
   top: number;
   tall: number;
@@ -16,7 +16,7 @@ export interface Row<T> {
 }
 
 /** Where every line of an album goes, so that only the ones on the screen have to be drawn. */
-export function rows<T extends { at: number }>(items: T[], cell: number): Row<T>[] {
+export function rows<T extends { at: number }>(items: T[], cell: number, cols = COLS): Row<T>[] {
   const out: Row<T>[] = [];
   let top = 0;
   const add = (r: Omit<Row<T>, 'top'>) => {
@@ -28,7 +28,7 @@ export function rows<T extends { at: number }>(items: T[], cell: number): Row<T>
     let end = i + 1;
     while (end < items.length && dayKey(items[end].at) === day) end++;
     add({ tall: HEAD, from: i, items: items.slice(i, end), head: true });
-    for (let k = i; k < end; k += COLS) add({ tall: cell + GAP, from: k, items: items.slice(k, Math.min(k + COLS, end)) });
+    for (let k = i; k < end; k += cols) add({ tall: cell + GAP, from: k, items: items.slice(k, Math.min(k + cols, end)) });
     i = end;
   }
   return out;

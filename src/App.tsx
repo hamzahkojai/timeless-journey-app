@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closedBox } from './lib/bend';
 import { arrive, flight, takeOff, within } from './lib/flight';
 import { unstrap } from './lib/strap';
+import openingWide from './assets/opening-wide.mp4';
 import openingFilm from './assets/opening.mp4';
 import { lang, t, type Lang } from './lib/lang';
 import { changeLang, LANGS, relanged } from './lib/relang';
@@ -66,6 +67,8 @@ const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAA
 /** The 3D journal opens once, when the app is started from its icon. A tap, or anything that goes wrong, moves on. */
 function Splash({ ready, gone }: { ready: boolean; gone: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
+  // The same film with room on both sides, for a screen that lies on its side.
+  const [source] = useState(innerWidth > innerHeight ? openingWide : openingFilm);
   const [film, setFilm] = useState(false);
   const [over, setOver] = useState(false);
   const [shown, setShown] = useState(false);
@@ -90,7 +93,7 @@ function Splash({ ready, gone }: { ready: boolean; gone: () => void }) {
     <motion.div className="splash" onClick={() => setOver(true)} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
       {film && (
         <>
-          <motion.video ref={video} src={openingFilm} muted playsInline preload="auto" poster={NOTHING} style={{ opacity: shown ? 1 : 0 }} onPlaying={() => setShown(true)} onEnded={() => setOver(true)} onError={() => setOver(true)} exit={{ scale: 1.25 }} transition={{ duration: 0.45, ease: 'easeIn' }} />
+          <motion.video ref={video} src={source} muted playsInline preload="auto" poster={NOTHING} style={{ opacity: shown ? 1 : 0 }} onPlaying={() => setShown(true)} onEnded={() => setOver(true)} onError={() => setOver(true)} exit={{ scale: 1.25 }} transition={{ duration: 0.45, ease: 'easeIn' }} />
           <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.4 }}>{t('Tekan untuk langkau', 'Tap to skip')}</motion.span>
         </>
       )}
@@ -126,12 +129,13 @@ function Render({ s }: { s: Screen }) {
 function Opening({ book, from, done }: { book: Book; from: DOMRect; done: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const shelf = useRef<HTMLDivElement>(null);
+  const veil = useRef<HTMLDivElement>(null);
   const [to, setTo] = useState<{ x: number; y: number; w: number; h: number; twin: boolean }>();
   useLayoutEffect(() => {
     const el = document.querySelector('.binder canvas'), r = el?.getBoundingClientRect();
     if (r?.width) { const b = closedBox(r.width, r.height); setTo({ ...b, x: r.left + b.x, y: r.top + b.y, twin: true }); }
-    // A book that opens as a list, or is still empty, has no twin: it comes closer and dissolves.
-    else { const w = innerWidth * 0.62, h = (w * from.height) / from.width; setTo({ x: (innerWidth - w) / 2, y: (innerHeight - h) / 2, w, h, twin: false }); }
+    // A book that opens as a list, or is still empty, has no twin: it comes to the middle and opens there.
+    else { const w = Math.min(innerWidth * 0.62, innerHeight * 0.45), h = (w * from.height) / from.width; setTo({ x: (innerWidth - w) / 2, y: (innerHeight - h) / 2, w, h, twin: false }); }
   }, []);
   useLayoutEffect(() => {
     const el = box.current, f = flight();
@@ -143,6 +147,7 @@ function Opening({ book, from, done }: { book: Book; from: DOMRect; done: () => 
       { transform: 'perspective(1200px) translate3d(0, 0, 0) scale(1, 1) rotateY(0deg)' },
     ], { duration: 680, fill: 'both' });
     shelf.current?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: 680, fill: 'both' });
+    veil.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'both' });
     let off = false;
     void (async () => {
       await fly.finished.catch(() => {});
@@ -151,20 +156,32 @@ function Opening({ book, from, done }: { book: Book; from: DOMRect; done: () => 
       if (off) return;
       // Nothing else is drawn now, so the elastic moves smoothly.
       const strap = unstrap(el.querySelector(':scope > .strap'));
-      if (to.twin) await strap; else await within(strap, 300);
+      await strap;
       f?.loosen();
       if (off) return;
-      await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: to.twin ? 150 : 260, fill: 'both', easing: 'ease-out' }).finished.catch(() => {});
+      if (!to.twin) {
+        // The cover swings open here, since no 3D book does it, and the list comes through.
+        const swing = [...el.querySelectorAll(':scope > .cover, :scope > .coils')].map((x) => x.animate([{ transform: 'perspective(1500px) rotateY(0deg)' }, { transform: 'perspective(1500px) rotateY(-104deg)' }], { duration: 560, fill: 'both', easing: 'cubic-bezier(.45, 0, .4, 1)' }));
+        veil.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 320, fill: 'both', easing: 'ease-in-out' });
+        el.animate([{ scale: 1 }, { scale: 1.12 }], { duration: 740, fill: 'both', easing: 'ease-in' });
+        await within(swing[0]?.finished.catch(() => {}) ?? Promise.resolve(), 420);
+        if (off) return;
+      }
+      await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: to.twin ? 150 : 320, fill: 'both', easing: 'ease-out' }).finished.catch(() => {});
       if (!off) done();
     })();
     return () => { off = true; };
   }, [to]);
   if (!to) return null;
   return (
+    <>
+    {!to.twin && <div ref={veil} className="veil" />}
     <div ref={box} className="flying" style={{ left: to.x, top: to.y, width: to.w, height: to.h }}>
+      {!to.twin && <div className="sheetunder" />}
       <Cover book={book} loose />
       <div ref={shelf} style={{ position: 'absolute', left: 0, top: 0, width: from.width, height: from.height, borderRadius: 'inherit', transformOrigin: '0 0', transform: `scale(${to.w / from.width}, ${to.h / from.height})` }}><Cover book={book} /></div>
     </div>
+    </>
   );
 }
 

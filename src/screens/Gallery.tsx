@@ -7,6 +7,7 @@ import { native, onPhone, pathUrl, type Album, type GalleryItem } from '../lib/n
 import { COLS, GAP, HEAD, heightOf, rowAt, rows } from '../lib/rows';
 import { away, outside, useGallery } from '../lib/start';
 import { fail } from '../lib/store';
+import { useWide } from '../lib/wide';
 import { forget, late, thumbNow, want } from '../lib/thumbs';
 import { Loop, useLayer } from '../ui/kit';
 import { Slider } from '../ui/Slider';
@@ -95,6 +96,7 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
   const [chosen, setChosen] = useState<string[]>([]);
   const list = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(innerWidth);
+  const tablet = useWide();
   const [tall, setTall] = useState(innerHeight);
   const [top, setTop] = useState(0);
   /** Goes up with every album that is opened, so a late answer for the one before is dropped. */
@@ -161,8 +163,10 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
     o.observe(page.current!);
     return () => o.disconnect();
   }, []);
-  const cell = (wide - GAP * (COLS - 1)) / COLS;
-  const lines = useMemo(() => rows(items, cell), [items, cell]);
+  // A tablet has room for more photos on a line.
+  const cols = tablet ? Math.max(COLS, Math.round(wide / 150)) : COLS;
+  const cell = (wide - GAP * (cols - 1)) / cols;
+  const lines = useMemo(() => rows(items, cell, cols), [items, cell, cols]);
   // Only a new line on the screen draws the page again, not every pixel.
   const moved = () => setTop(Math.floor((page.current!.scrollTop - list.current!.offsetTop) / HEAD) * HEAD);
   const drawn = lines.slice(rowAt(lines, top - AHEAD), rowAt(lines, top + tall + AHEAD) + 1);
@@ -214,14 +218,14 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
               }}>{d.items.every((i) => chosen.includes(i.uri)) ? t('Nyahpilih', 'Deselect') : t('Pilih semua', 'Select all')}</button>
             </div>
           ) : (
-            <div key={d.items[0].uri} className="grid" style={{ top: d.top }}>{d.items.map((g, i) => <Tile key={g.uri} g={g} lost={() => setLost((x) => new Set(x).add(g.uri))} n={chosen.indexOf(g.uri) + 1} pick={() => toggle(g.uri)} look={() => setBig(d.from + i)} />)}</div>
+            <div key={d.items[0].uri} className="grid" style={{ top: d.top, gridTemplateColumns: `repeat(${cols}, 1fr)` }}>{d.items.map((g, i) => <Tile key={g.uri} g={g} lost={() => setLost((x) => new Set(x).add(g.uri))} n={chosen.indexOf(g.uri) + 1} pick={() => toggle(g.uri)} look={() => setBig(d.from + i)} />)}</div>
           ))}
         </div>
       </div>
       {!browsing && <Slider page={page} size={heightOf(lines)} label={month} />}
       </div>
       {chosen.length > 0 && !browsing && (
-        <motion.button className="btn gold" initial={{ y: 80 }} animate={{ y: 0 }} onClick={() => finish(chosen)} style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--bottom) + 18px)', minHeight: 56, borderRadius: 28, boxShadow: '0 8px 24px #0007' }}><Check size={20} /> {t('Masukkan', 'Add')} {chosen.length}</motion.button>
+        <motion.button className="btn gold low" initial={{ y: 80 }} animate={{ y: 0 }} onClick={() => finish(chosen)} style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--bottom) + 18px)', minHeight: 56, borderRadius: 28, boxShadow: '0 8px 24px #0007' }}><Check size={20} /> {t('Masukkan', 'Add')} {chosen.length}</motion.button>
       )}
       <AnimatePresence>
         {big != null && (

@@ -188,9 +188,9 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
         <span className="grow" />
         <button className="btn gold small" disabled={saving} onClick={save}>{t('Simpan', 'Save')}</button>
       </div>
-      <div className="scroll" ref={scroll} style={{ padding: '0 0 40px' }}>
+      <div className={'scroll writing' + (showHero ? ' pictured' : '')} ref={scroll}>
         {showHero && (
-          <div style={{ padding: '0 18px' }}>
+          <div className="shown">
             <div style={{ borderRadius: 22, overflow: 'hidden' }}>
               <Hero e={e} onMedia={show}>
                 {e.stickers.length > 0 && <Stage items={e.stickers} chosen={chosen} choose={choose} set={(f) => setE((x) => ({ ...x, stickers: f(x.stickers) }))} />}
@@ -209,7 +209,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
             ))}
           </div>
         )}
-        <div style={{ padding: '16px 18px 0', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
+        <div className="fields">
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <label className="pill" style={{ position: 'relative' }}>
               <CalendarClock size={16} color="var(--gold)" /><span>{weekday(e.at).slice(0, 3)}, {longDate(e.at)}, {clock(e.at)}</span>

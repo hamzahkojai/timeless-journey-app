@@ -48,7 +48,7 @@ export function MapView() {
   return (
     <div className="tab">
       <div className="head"><h1>{t('Peta', 'Map')}</h1></div>
-      {placed.length ? <div ref={box} style={{ flex: 1, marginBottom: 'calc(var(--bottom) + 72px)', zIndex: 0 }} /> : (
+      {placed.length ? <div ref={box} className="map" /> : (
         <div className="empty"><h2>{t('Peta masih kosong', 'The map is still empty')}</h2><p>{t('Gambar yang ada lokasi akan muncul di sini, di tempat ia diambil.', 'Photos with a location will show up here, where they were taken.')}</p></div>
       )}
       <Sheet open={!!here} close={() => setHere(undefined)} title={here?.[0].place?.name?.split(',')[0] ?? t('Di sini', 'Here')}>

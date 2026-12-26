@@ -45,7 +45,7 @@ export function Letters() {
         {!list.length && <div className="empty"><Mail size={44} color="var(--gold)" /><h2>{t('Belum ada surat', 'No letters yet')}</h2><p>{t('Tulis untuk diri sendiri atau orang yang kau sayang. Surat tu terkunci sampai tarikh yang kau pilih.', 'Write to yourself or someone you love. The letter stays locked until the date you choose.')}</p></div>}
         {part(t('Dah sampai', 'Arrived'), of('here'))}{part(t('Belum dihantar', 'Not sent yet'), of('draft'))}{part(t('Dalam perjalanan', 'On the way'), of('locked'))}{part(t('Dah dibuka', 'Opened'), of('read'))}
       </div>
-      <button className="btn gold" style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--bottom) + 18px)', minHeight: 56, borderRadius: 28, boxShadow: '0 8px 24px #0006' }} onClick={() => open({ name: 'write' })}><PenLine size={19} /> {t('Tulis surat', 'Write a letter')}</button>
+      <button className="btn gold low" style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--bottom) + 18px)', minHeight: 56, borderRadius: 28, boxShadow: '0 8px 24px #0006' }} onClick={() => open({ name: 'write' })}><PenLine size={19} /> {t('Tulis surat', 'Write a letter')}</button>
     </div>
   );
 }

@@ -92,7 +92,7 @@ export function CardMaker({ id }: { id: string }) {
   const movable = photos.length > 0 && style !== 'words';
 
   return (
-    <div className="screen">
+    <div className="screen covering">
       <div className="bar">
         <button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button>
         <h2 className="grow">{t('Buat kad', 'New card')}</h2>

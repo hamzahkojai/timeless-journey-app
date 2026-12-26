@@ -81,6 +81,7 @@ export function BookView({ bookId }: { bookId: string }) {
         )}
         {!finding && all.length > 0 && <button className="icon" aria-label={t('Pilih entri untuk dipindahkan', 'Select entries to move')} onClick={pick}><ListChecks /></button>}
       </div>}
+      <div className="filters">
       {all.length > 0 && (
         <div className="hscroll" style={{ padding: '4px 18px 10px', flex: 'none' }}>
           <button className={'chip' + (!fav && !month ? ' on' : '')} onClick={() => { setFav(false); setMonth(undefined); }}>{t('Semua', 'All')}</button>
@@ -95,8 +96,9 @@ export function BookView({ bookId }: { bookId: string }) {
           {LAYOUTS.map(([id, name, Icon]) => <button key={id} className={layout === id ? 'on' : ''} aria-pressed={layout === id} onClick={() => saveSettings({ layout: id }).catch(fail)}><Icon size={18} />{layout === id && <span>{name}</span>}</button>)}
         </div>
       )}
+      </div>
       {layout === 'pages' && !picking && shown.length > 0 ? (flat ? <Pages list={shown} open={show} /> : <Book3D list={shown} book={book} open={show} fail={() => setFlat(true)} />) : (
-        <div className="scroll" style={{ paddingBottom: 'calc(var(--bottom) + 104px)' }}>
+        <div className={'scroll' + (all.length && !picking && (layout === 'cards' || layout === 'tiles') ? ' full' : '')} style={{ paddingBottom: 'calc(var(--bottom) + 104px)' }}>
           {!all.length && (
             <div className="empty">
               <h2>{t('Muka surat pertama', 'The first page')}</h2>
@@ -108,7 +110,7 @@ export function BookView({ bookId }: { bookId: string }) {
           <div ref={end} />
         </div>
       )}
-      <div className="row" style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--bottom) + 18px)', gap: 10 }}>
+      <div className="row writebar" style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--bottom) + 18px)', gap: 10 }}>
         {picking ? <button className="btn gold grow" disabled={!ticked.size} style={{ minHeight: 56, borderRadius: 28, boxShadow: '0 8px 24px #0006' }} onClick={() => setMoving(true)}><FolderInput size={19} /> {ticked.size ? t(`Pindahkan ${ticked.size} entri`, `Move ${amount(ticked.size, '', 'entry', 'entries')}`) : t('Tick entri dulu', 'Tick some entries first')}</button> : <>
         <button className="btn gold grow" style={{ minHeight: 56, borderRadius: 28, boxShadow: '0 8px 24px #0006' }} onClick={() => begin('write', bookId)}><PenLine size={19} /> {t('Tulis entri', 'Write an entry')}</button>
         <button className="btn" style={{ width: 56, minHeight: 56, borderRadius: 28, padding: 0, boxShadow: '0 8px 24px #0006' }} aria-label={t('Tambah dari galeri', 'Add from gallery')} onClick={() => begin('gallery', bookId)}><Images size={21} /></button></>}

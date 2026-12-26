@@ -38,7 +38,7 @@ export function MediaView() {
       </div>
       <div className="scroll tabbed">
         {f === 'song' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
+          <div className="songlist">
             {songs.length > 0 && <button className="card row" style={{ width: '100%', padding: 16 }} onClick={() => open({ name: 'songs' })}><Disc3 size={24} /><span className="grow"><strong>{t('Buka rak lagu', 'Open the record shelf')}</strong><br /><span className="small soft">{t('Tarik satu piring dan dengar', 'Pull out a record and listen')}</span></span><ChevronRight size={20} /></button>}
             {songs.map(({ s, id, key }) => <div key={key}><SongCard song={s} /><button className="small soft" style={{ padding: '8px 14px' }} onClick={() => open({ name: 'entry', id, list: ids })}>{t('Buka entri', 'Open entry')}</button></div>)}
           </div>

@@ -4,7 +4,7 @@ Jurnal harian untuk Android: gambar, video, suara, lagu, stiker, lokasi dan soal
 
 ## Download
 
-**[Download Timeless Journey 1.24 (APK, 17 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
+**[Download Timeless Journey 1.27 (APK, 18 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
 
 Untuk Android 10 ke atas. iPhone tak boleh.
 
@@ -19,6 +19,7 @@ Dah ada versi lama? Pasang je versi baru atas app tu, jurnal kau tak hilang. Lin
 ## Apa yang ada
 
 - **Animasi pembukaan 3D.** Jurnal terbuka jadi dunia kertas bila app dibuka dari ikon. Tekan skrin untuk langkau. Tak dimainkan bila app dibuka dari widget, notifikasi atau app lain.
+- **Mode tablet.** Pada skrin besar app menyusun diri sendiri: tab di tepi, empat buku sebaris, dan bila tablet melintang, kalendar di sebelah senarai dan gambar di sebelah cerita. Tegak atau melintang ditentukan dalam `src/lib/wide.ts`, rupanya di hujung `src/styles.css`. Animasi pembukaan ada versi lebar sendiri.
 - **Rak buku.** Banyak buku, setiap satu dengan kulit yang boleh dihias: warna, corak, gambar, tulisan dan stiker.
 - **17 style kulit siap.** Kain, kulit, klasik, spiral, batik, marmar, neon dan lain-lain, dengan nama buku tu sendiri, boleh tukar warna dan letak gambar. Dilukis dalam `src/lib/skins.ts` dengan bahan dari `src/assets/skins` (dibuat oleh `tools/covers/skins.py`, tiada gambar orang lain). Sama atas rak, pada buku 3D dan dalam buku PDF.
 - **Tali getah** pada setiap buku. Ditarik keluar dulu sebelum buku terbuka, dan dipasang balik bila buku ditutup (`src/lib/strap.ts`).

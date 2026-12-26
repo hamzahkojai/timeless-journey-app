@@ -133,6 +133,7 @@ export function StartBar({ song, set }: { song: Song; set: (start: number) => vo
   }, [url]);
   const go = (to: number) => {
     set(to);
+    silence(url);
     play(url, to);
   };
   const best = ear && ear !== 'bad' ? ear : undefined;

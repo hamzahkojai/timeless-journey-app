@@ -10,6 +10,7 @@ import { hostOf, REST, STARTERS } from '../lib/sort';
 import { outside, pickFromGallery, shoot } from '../lib/start';
 import { blankEntry, close, fail, open, useApp } from '../lib/store';
 import type { Folder, Item, Media } from '../lib/types';
+import { useWide } from '../lib/wide';
 import { deleteFolder, deleteItem, keepLink, keepNote, keepPhotos, linkIn, mend, moveItem, newFolder, saveFolder, saveItem } from '../lib/vault';
 import { ask, Sheet, useLayer } from '../ui/kit';
 import { Pic } from '../ui/pieces';
@@ -125,16 +126,17 @@ function Items({ list, empty }: { list: Item[]; empty: string }) {
   const [zoom, setZoom] = useState<number>();
   const { n, end } = useMore(list.length, 40);
   const photos = list.filter((i) => i.kind === 'photo' && i.media);
+  const beside = useWide() ? 3 : 2;
   const cols = useMemo(() => {
-    const c: Item[][] = [[], []];
-    const h = [0, 0];
+    const c: Item[][] = Array.from({ length: beside }, () => []);
+    const h = c.map(() => 0);
     for (const i of list.slice(0, n)) {
-      const k = h[0] <= h[1] ? 0 : 1;
+      const k = h.indexOf(Math.min(...h));
       c[k].push(i);
       h[k] += i.kind === 'photo' ? 1 / Math.max(0.6, Math.min(1.6, (i.media?.w ?? 1) / (i.media?.h ?? 1))) : i.kind === 'link' ? 1.15 : 0.5 + Math.min(1, (i.note?.length ?? 0) / 160);
     }
     return c;
-  }, [list, n]);
+  }, [list, n, beside]);
   const tap = (i: Item) => {
     if (i.kind === 'link') native.openLink({ url: i.url! }).catch(fail);
     else if (i.kind === 'photo') setZoom(photos.indexOf(i));

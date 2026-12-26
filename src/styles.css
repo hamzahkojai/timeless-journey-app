@@ -175,18 +175,14 @@ h3 { font-size: 1rem; }
 @keyframes spin { to { transform: rotate(1turn); } }
 
 /* The styles a song can take on a page */
-.as-vinyl, .as-cd { padding: 14px; gap: 16px; flex-wrap: nowrap; }
-.as-vinyl .face, .as-cd .face { width: 118px; }
-.as-album { flex-wrap: wrap; padding: 14px; }
+.as-vinyl, .as-cd, .as-album, .as-tape { padding: 10px 12px; gap: 14px; }
+.as-vinyl .face, .as-cd .face, .as-album .face { width: 88px; }
 .as-vinyl .arm { display: none; }
-.as-album .face { width: 100%; max-width: 300px; margin: 0 auto 4px; flex: 1 0 100%; }
-.as-tape { flex-wrap: wrap; padding: 14px; justify-content: center; }
-.as-tape .face { flex: 1 0 100%; max-width: 330px; margin: 0 auto; }
+.as-tape .face { width: 112px; }
 .as-tape .look { aspect-ratio: 100 / 65; }
 .as-tape .cassette { top: 0; }
-.as-tape .grow, .as-album .grow { flex: 1 1 120px; }
-.as-wash { position: relative; overflow: hidden; padding: 16px 14px; color: #fff; background: #35445a; isolation: isolate; }
-.as-wash .face { width: 74px; }
+.as-wash { position: relative; overflow: hidden; padding: 12px; color: #fff; background: #35445a; isolation: isolate; }
+.as-wash .face { width: 64px; }
 .as-wash .soft, .as-wash .icon { color: #fffc; }
 .as-wash b, .as-wash .soft { text-shadow: 0 1px 6px #0009; }
 .washing { position: absolute; z-index: -1; inset: -40%; width: 180%; height: 180%; object-fit: cover; filter: blur(26px) saturate(1.5) brightness(0.68); }
@@ -484,6 +480,9 @@ h3 { font-size: 1rem; }
 .binder { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: calc(var(--bottom) + 84px); }
 .flying { position: absolute; z-index: 12; transform-origin: 0 0; border-radius: 4px 14px 14px 4px; will-change: transform; pointer-events: none; box-shadow: 0 18px 40px -10px #000a; }
 .flying::before { content: ''; position: absolute; inset: 5px -5px 5px 8px; border-radius: 3px 6px 6px 3px; background: repeating-linear-gradient(90deg, #e9dcc2 0 1px, #fff8ea 1px 2px); }
+.flying > .cover, .flying > .coils { transform-origin: left center; }
+.veil { position: absolute; inset: 0; z-index: 11; background: radial-gradient(75% 46% at 50% 48%, color-mix(in srgb, var(--gold) 17%, transparent), transparent), var(--bg); }
+.sheetunder { position: absolute; inset: 1.2% 1.5% 1.2% 0; border-radius: 3px 8px 8px 3px; background: linear-gradient(90deg, #0004, #0000 14%), #fbf4e6; }
 .binder:not(.big) { background: radial-gradient(75% 46% at 50% 42%, color-mix(in srgb, var(--gold) 17%, transparent), transparent); }
 .binder canvas { opacity: 0; flex: 1; min-height: 0; width: 100%; height: 0; display: block; touch-action: none; }
 .binder .seek { touch-action: none; }
@@ -660,7 +659,7 @@ h3 { font-size: 1rem; }
 .leaves p { flex: none; width: 60vw; text-align: center; scroll-snap-align: center; }
 
 /* Letters to the future. */
-.envelope { position: relative; display: block; width: 100%; aspect-ratio: 1.5; border-radius: 12px; overflow: hidden; text-align: left; color: #3a2a18; background: linear-gradient(160deg, #f6e8cb, #e6cf9f); box-shadow: 0 8px 20px #0004; }
+.envelope { isolation: isolate; position: relative; display: block; width: 100%; aspect-ratio: 1.5; border-radius: 12px; overflow: hidden; text-align: left; color: #3a2a18; background: linear-gradient(160deg, #f6e8cb, #e6cf9f); box-shadow: 0 8px 20px #0004; }
 .envelope .flap, .bigletter .flap { z-index: 3; position: absolute; left: 0; right: 0; top: 0; height: 56%; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(180deg, #e2c78f, #f3e0b8); filter: drop-shadow(0 2px 2px #0003); }
 .wax { z-index: 4; position: absolute; left: 50%; top: 52%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; display: grid; place-items: center; font: 700 1rem 'Newsreader Variable', serif; color: #ffdcc9; background: radial-gradient(circle at 36% 30%, #cf5a42, #93301f 72%); box-shadow: 0 2px 6px #0005, inset 0 0 0 3px #ffffff1c; }
 .envelope .flap { height: 50%; }
@@ -746,3 +745,137 @@ h3 { font-size: 1rem; }
 .turning, .turnleaf { position: absolute; inset: 0; }
 .turnleaf { transform-origin: left center; backface-visibility: hidden; }
 .turnshade { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; background: linear-gradient(90deg, #0a1220, #0a1220b0); }
+
+/* Parts that a tablet lays out differently. This is how they are on a phone. */
+.home { padding-left: 0; padding-right: 0; }
+.aside, .filters { display: contents; }
+.rest { padding: 6px 18px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+.daymark.again { display: none; }
+.told-all { padding: 22px 20px calc(var(--bottom) + 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.writing { padding: 0 0 40px; }
+.shown { padding: 0 18px; }
+.fields { padding: 16px 18px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.map { flex: 1; margin-bottom: calc(var(--bottom) + 72px); z-index: 0; }
+.songlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+/* ---------- Tablets: data-wide is 1 upright and 2 on its side, see wide.ts ---------- */
+:root:not([data-wide='0']) {
+  --rail: 92px;
+
+  /* The tabs stand at the side. */
+  .tabs { top: 0; right: auto; bottom: 0; width: var(--rail); height: auto; padding: calc(var(--top) + 16px) 0 calc(var(--bottom) + 16px); display: flex; flex-direction: column; justify-content: center; gap: 14px; border-top: 0; border-right: 1px solid var(--line); }
+  .tabs button { width: 74px; padding: 12px 0; }
+  .tabs .pen { order: -1; width: 62px; height: 62px; margin: 0 auto 20px; box-shadow: 0 8px 22px #f2c97933; }
+  .tab { padding-left: var(--rail); }
+  .tabbed { padding-bottom: calc(var(--bottom) + 32px); }
+  .map { margin-bottom: 0; }
+  .tab > .bar, .tab > .head { padding-left: 26px; padding-right: 20px; }
+
+  /* What comes up from below stays near the middle. */
+  .sheet { max-width: 600px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); padding-left: 24px; padding-right: 24px; }
+  .toast { max-width: 520px; margin: 0 auto; }
+
+  /* Lines of text don't run over the whole screen. */
+  .screen > .scroll:not(.full, .page, .writing) { padding-left: max(18px, calc(50% - 390px)); padding-right: max(18px, calc(50% - 390px)); }
+  .screen > .scroll.full { padding-left: 26px; padding-right: 26px; }
+
+  /* First screen */
+  .hello { padding-left: 28px; padding-right: 24px; }
+  .question.today { margin-left: 28px; margin-right: 28px; }
+  .family { width: calc(100% - 56px); margin-left: 28px; margin-right: 28px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .arrived { width: calc(100% - 56px); margin-left: 28px; margin-right: 28px; }
+  .shelf { grid-template-columns: repeat(4, 1fr); margin: 0 28px; }
+  .slot .ledge { left: -13px; right: -13px; border-radius: 0; }
+  .slot:nth-child(4n + 1) .ledge { border-radius: 3px 0 0 3px; }
+  .slot:nth-child(4n) .ledge { border-radius: 0 3px 3px 0; }
+  .rest { padding: 10px 28px 0; gap: 32px; }
+
+  /* A book */
+  .filters { display: flex; align-items: center; gap: 12px; flex: none; padding: 0 12px 10px 8px; }
+  .filters > .hscroll { flex: 1 !important; min-width: 0; padding: 0 0 0 10px !important; }
+  .filters .layouts { margin: 0; }
+  .filters .layouts button { flex: none; min-width: 46px; padding: 0 13px; }
+  .writebar { left: auto !important; right: 24px !important; }
+  .writebar .btn.gold { flex: none; padding: 0 30px; }
+  .low { left: auto !important; right: 24px !important; padding: 0 30px; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+  .cards > div { display: flex; flex-direction: column; }
+  .cards .entry { flex: 1; display: flex; flex-direction: column; }
+  .cards .entry > div:first-child:not(.body) { width: 100%; }
+  .cards .body { width: 100%; }
+  .daymark.again { display: flex; }
+  .entrytiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 0; gap: 10px; }
+  .binder { padding-bottom: calc(var(--bottom) + 14px); }
+  .binder:not(.big) .fanfoot { padding: 6px 308px 0 26px; }
+
+  /* An entry. Photos and stickers keep the shape they have on a phone, so that every sticker stays on its spot. */
+  .page > .hero { aspect-ratio: auto; height: min(60vh, 88vw); }
+  .page > .hero.bare { height: 24vh; }
+  .hero .main, .hero .layer { inset: 0; margin: auto; height: 100%; width: auto; aspect-ratio: 4 / 4.7; }
+  .hero .layer { container-type: size; }
+  .hero:not(:has(.layer)) .main { width: 100% !important; height: 100% !important; aspect-ratio: auto; object-fit: contain !important; }
+  .told-all { max-width: 760px; margin-left: auto; margin-right: auto; padding: 28px 28px calc(var(--bottom) + 40px); }
+  .page > .hero + div { max-width: none; padding-left: max(28px, calc(50% - 350px)); padding-right: max(28px, calc(50% - 350px)); }
+  .prose { font-size: 1.16rem; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+
+  /* Writing */
+  .tools { justify-content: safe center; gap: 6px; }
+  .writing { padding: 0 max(8px, calc(50% - 370px)) 40px; }
+  .writing .hero { aspect-ratio: auto; height: min(66vw, 560px); }
+
+  /* Everything in a grid shows more at once. */
+  .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .tab .grid { margin: 0 -10px; }
+  .songlist { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); align-items: start; }
+  .songlist > .card { grid-column: 1 / -1; }
+  .shelfs { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .folders, .mailbox { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .palettes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .takes { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .calbox .day { aspect-ratio: 1.2; }
+  .calbox .day { font-size: 1.05rem; }
+  .callist { padding-left: 26px; padding-right: 26px; }
+  .reel { max-width: 620px; margin: 0 auto; }
+  .viewer .foot { max-width: 520px; margin: 0 auto; }
+  .lastbar { width: 100%; max-width: 816px; margin: 0 auto; }
+  .rackinfo { width: 100%; max-width: 620px; margin: 0 auto; }
+  .told h1 { font-size: 2.1rem; }
+  .told.idle h1 { font-size: 1.3rem; }
+}
+
+/* On its side: two things next to each other. */
+:root[data-wide='2'] {
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) 372px; grid-template-rows: max-content max-content max-content; align-items: start; }
+  .home > .hello { grid-column: 1 / -1; }
+  .home > .aside { display: block; grid-column: 2; grid-row: 2 / 4; position: sticky; top: calc(var(--top) + 20px); }
+  .home > .aside > * { margin-left: 0; margin-right: 28px; width: calc(100% - 28px); }
+  .home > .shelf, .home > .rest { grid-column: 1; }
+
+  .caltab { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .caltab > .calhead, .caltab > .week, .caltab > .calbox { grid-column: 1; }
+  .caltab > .week { padding-left: 26px; border-bottom: 0; }
+  .caltab > .calbox { padding-left: 26px; }
+  .caltab > .fold { display: none; }
+  .calbox .day { aspect-ratio: 1.02; }
+  .caltab > .callist { grid-column: 2; grid-row: 1 / 4; border-left: 1px solid var(--line); padding-top: calc(var(--top) + 10px); }
+
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* The photo stays on the left while the story moves on the right. */
+  .page:not(:has(> .hero.bare)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .page > .hero:not(.bare) { position: sticky; top: 0; height: 100vh; animation: none; }
+  .page > .hero:not(.bare) :is(.main, .layer) { width: min(50vw, 85.1vh); height: auto; }
+  .page > .hero:not(.bare) + div { margin: 0; border-radius: 0; min-height: 100vh; background: none; padding: calc(var(--top) + 74px) clamp(28px, 4vw, 64px) calc(var(--bottom) + 40px); }
+
+  .writing.pictured { display: grid; grid-template-columns: 44vw minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-items: start; padding: 0 12px 40px; }
+  .writing.pictured > * { grid-column: 1; }
+  .writing.pictured > .fields { grid-column: 2; grid-row: 1 / 5; padding-top: 4px; }
+  .writing.pictured .hero { height: 42vw; }
+
+  /* The cover or card on the left, everything to choose from on the right. */
+  .covering { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .covering > .bar { grid-column: 1 / -1; }
+  .covering > :nth-child(2) { height: 100%; }
+  .covering > :nth-child(3) { align-self: center; border: 0 !important; border-radius: 26px 0 0 26px; }
+}

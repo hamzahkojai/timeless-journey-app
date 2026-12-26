@@ -10,6 +10,7 @@ import { silence } from '../lib/sound';
 import { outside } from '../lib/start';
 import { close, fail, live, moveEntries, open, saveEntry, saveSettings, titleOf, toast, trashEntry, useApp, visuals, whileBusy } from '../lib/store';
 import type { Entry, Media } from '../lib/types';
+import { useWide } from '../lib/wide';
 import { Sheet, useShade } from '../ui/kit';
 import { PageTurn, type Turner } from '../ui/PageTurn';
 import { Hero, Pic, VoiceCard } from '../ui/pieces';
@@ -28,7 +29,7 @@ const EntryPage = memo(({ e, onScroll, show }: { e: Entry; onScroll?: (ev: UIEve
   return (
     <div className="scroll page" data-entry={e.id} onScroll={onScroll} style={{ padding: 0, height: '100%' }}>
       <Hero e={e} onMedia={look} />
-      <div style={{ padding: '22px 20px calc(var(--bottom) + 32px)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 20 }}>
+      <div className="told-all">
         <div className="when">
           <b>{d.getDate()}</b>
           <div className="grow">
@@ -47,6 +48,7 @@ const EntryPage = memo(({ e, onScroll, show }: { e: Entry; onScroll?: (ev: UIEve
         {titleOf(e) && <h1>{titleOf(e)}</h1>}
         {e.title?.trim() && e.prompt && <p className="asked">{e.prompt}</p>}
         {e.text && <p className="prose">{e.text}</p>}
+        {e.songs.map((s, i) => <SongCard key={i} song={s} setLook={(look) => { void saveSettings({ songLook: look }).catch(fail); saveEntry({ ...e, songs: e.songs.map((x, k) => (k === i ? { ...x, look } : x)) }).catch(fail); }} />)}
         {pics.length > 1 && (
           <section>
             <h2 className="gallery-title">{media}</h2>
@@ -54,7 +56,6 @@ const EntryPage = memo(({ e, onScroll, show }: { e: Entry; onScroll?: (ev: UIEve
           </section>
         )}
         {voices.map((m) => <VoiceCard key={m.id} m={m} />)}
-        {e.songs.map((s, i) => <SongCard key={i} song={s} setLook={(look) => { void saveSettings({ songLook: look }).catch(fail); saveEntry({ ...e, songs: e.songs.map((x, k) => (k === i ? { ...x, look } : x)) }).catch(fail); }} />)}
         {e.links.map((l) => (
           <button key={l.url} className="song" onClick={() => native.openLink({ url: l.url }).catch(fail)}>
             <span className="icon" style={{ background: 'var(--raise)' }}><Link2 size={19} /></span>
@@ -75,7 +76,8 @@ export function EntryView({ id: first, list }: { id: string; list: string[] }) {
   const [moving, setMoving] = useState(false);
   const many = useApp((s) => Object.keys(s.books).length > 1);
   const [zoom, setZoom] = useState<number>();
-  const { shade, onScroll } = useShade(innerWidth * 1.1);
+  const wide = useWide();
+  const { shade, onScroll } = useShade(wide === 2 ? 12 : wide ? innerHeight * 0.55 : innerWidth * 1.1);
   const e = entries[id];
   // Opened on its own, such as from the widget or right after writing: the rest of its book is one swipe away.
   const ids = useMemo(() => {

@@ -16,9 +16,9 @@ const TAG = ['#2f8f7a', '#3f74b8', '#b0567d', '#b07a2f', '#6b62b8', '#4f8f4a'];
 /** A tag keeps its colour everywhere. */
 const tagColor = (t: string) => TAG[[...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % TAG.length];
 
-const DayMark = ({ at }: { at: number }) => {
+const DayMark = ({ at, again }: { at: number; /** The same day as the entry before: only said where entries stand side by side. */ again?: boolean }) => {
   const d = new Date(at);
-  return <div className="daymark"><b>{d.getDate()}</b><span><strong>{MONTHS[d.getMonth()]} {d.getFullYear()}</strong> <span className="soft">{weekday(at)}</span></span></div>;
+  return <div className={'daymark' + (again ? ' again' : '')}><b>{d.getDate()}</b><span><strong>{MONTHS[d.getMonth()]} {d.getFullYear()}</strong> <span className="soft">{weekday(at)}</span></span></div>;
 };
 /** Calls `draw` for each entry, saying whether it starts a new day. */
 const byDay = (list: Entry[], draw: (e: Entry, first: boolean) => ReactNode) => list.map((e, i) => draw(e, !i || dayKey(list[i - 1].at) !== dayKey(e.at)));
@@ -43,7 +43,7 @@ export const EntryRow = memo(({ e, day = true, ticked, onClick }: { e: Entry; da
   );
 });
 
-const Cards = ({ list, open }: Props) => <>{byDay(list, (e, first) => <div key={e.id}>{first && <DayMark at={e.at} />}<EntryCard e={e} onClick={() => open(e)} /></div>)}</>;
+const Cards = ({ list, open }: Props) => <div className="cards">{byDay(list, (e, first) => <div key={e.id}><DayMark at={e.at} again={!first} /><EntryCard e={e} onClick={() => open(e)} /></div>)}</div>;
 const RowsList = ({ list, open }: Props) => <div className="rowlist">{byDay(list, (e, first) => <EntryRow key={e.id} e={e} day={first} onClick={() => open(e)} />)}</div>;
 
 /** The same list for every layout while entries are being ticked. */

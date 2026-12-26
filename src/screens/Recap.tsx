@@ -121,7 +121,7 @@ export function Recap({ month }: { month: string }) {
           })}
         </div>
       </div>
-      <div style={{ flex: 'none', padding: '10px 18px calc(var(--bottom) + 16px)' }}>
+      <div className="lastbar" style={{ flex: 'none', padding: '10px 18px calc(var(--bottom) + 16px)' }}>
         {working ? (
           <div className="card" role="status" style={{ padding: '14px 18px', display: 'grid', gap: 10 }}>
             <div className="row"><strong className="grow">{t('Tengah siapkan video…', 'Making the video…')} {Math.round(part * 100)}%</strong><button className="small" style={{ color: 'var(--danger)', padding: 6 }} onClick={cancel}>{t('Batal', 'Cancel')}</button></div>

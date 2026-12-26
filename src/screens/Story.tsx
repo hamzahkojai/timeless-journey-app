@@ -1,10 +1,12 @@
 import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { longDate } from '../lib/dates';
 import { t } from '../lib/lang';
 import { src } from '../lib/native';
+import { play, silence } from '../lib/sound';
 import { close, heading, useApp, visuals } from '../lib/store';
+import { urlOf } from '../ui/Song';
 
 const STAY = 4200;
 
@@ -14,7 +16,6 @@ export function Story({ ids, title }: { ids: string[]; title: string }) {
   const shots = useMemo(() => ids.flatMap((id) => (entries[id] ? visuals(entries[id]).filter((m) => m.thumb).slice(0, 3).map((m) => ({ m, e: entries[id] })) : [])), []);
   const [i, setI] = useState(-1);
   const [held, setHeld] = useState(false);
-  const music = useRef<HTMLAudioElement>(null);
   const song = useMemo(() => ids.map((id) => entries[id]?.songs[0]).find((s) => s && (s.media || s.preview)), []);
   const next = () => (i >= shots.length - 1 ? close() : setI(i + 1));
   useEffect(() => {
@@ -22,14 +23,16 @@ export function Story({ ids, title }: { ids: string[]; title: string }) {
     const t = setTimeout(next, i < 0 ? 2000 : STAY);
     return () => clearTimeout(t);
   }, [i, held]);
-  useEffect(() => { if (music.current) void music.current.play().catch(() => {}); }, []);
+  useEffect(() => {
+    if (song) play(urlOf(song), song.start, true);
+    return () => silence();
+  }, []);
   const shot = shots[i];
   return (
     <div
       className="story" onPointerDown={() => setHeld(true)} onPointerCancel={() => setHeld(false)}
       onPointerUp={(e) => { setHeld(false); if ((e.target as HTMLElement).closest('button')) return; if (e.clientX < innerWidth * 0.3) setI(Math.max(0, i - 1)); else next(); }}
     >
-      {song && <audio ref={music} src={song.media ? src.file(song.media) : song.preview} loop />}
       <AnimatePresence>
         <motion.div key={i} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
           {shot ? (
