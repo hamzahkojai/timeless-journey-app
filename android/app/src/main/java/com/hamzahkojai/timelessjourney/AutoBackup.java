@@ -110,7 +110,7 @@ public class AutoBackup extends JobService {
                 return;
             }
             // Cleared when the backup is whole, so a phone that dies halfway still says so.
-            p.edit().putString("error", "Backup terakhir terhenti sebelum siap.").commit();
+            p.edit().putString("error", Words.t("Backup terakhir terhenti sebelum siap.", "The last backup stopped before it finished.")).commit();
             try {
                 Uri uri = Uri.parse(place);
                 int entries = count(new File(root, "data/entries"));
@@ -126,7 +126,7 @@ public class AutoBackup extends JobService {
                 try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
                     back = BackupZip.verify(in, (d, t) -> progress.at("verify", d, t));
                 }
-                if (back != written) throw new IOException("Fail backup tak lengkap.");
+                if (back != written) throw new IOException(Words.t("Fail backup tak lengkap.", "The backup file is incomplete."));
                 p.edit()
                     .remove("error")
                     .putLong("ok", System.currentTimeMillis())
@@ -138,7 +138,7 @@ public class AutoBackup extends JobService {
             } catch (Stopped e) {
                 throw e;
             } catch (SecurityException | FileNotFoundException e) {
-                p.edit().putString("error", "Fail backup tak dapat dibuka. Mungkin dah dipadam atau dipindahkan. Pilih tempat baru.").commit();
+                p.edit().putString("error", Words.t("Fail backup tak dapat dibuka. Mungkin dah dipadam atau dipindahkan. Pilih tempat baru.", "The backup file couldn't be opened. It may have been deleted or moved. Choose a new place.")).commit();
                 throw e;
             } catch (Exception e) {
                 p.edit().putString("error", e.getMessage() == null ? e.toString() : e.getMessage()).commit();
@@ -188,9 +188,9 @@ public class AutoBackup extends JobService {
 
     private static void warn(Context ctx) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("backup", "Masalah backup", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel("backup", Words.t("Masalah backup", "Backup problems"), NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(ctx, MainActivity.class).setAction("settings");
-        String text = "Backup automatik tak menjadi. Tekan untuk tengok sebabnya.";
+        String text = Words.t("Backup automatik tak menjadi. Tekan untuk tengok sebabnya.", "Automatic backup didn't work. Tap to see why.");
         nm.notify(
             NOTE,
             new Notification.Builder(ctx, "backup")

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_label">Save to journal</string>
+    <string name="short_write">Write</string>
+    <string name="short_video">Record video</string>
+    <string name="short_photo">Take photo</string>
+    <string name="short_voice">Record voice</string>
+    <string name="widget_name">Memories and a question</string>
+    <string name="widget_about">An old photo from your journal and today\'s question</string>
+    <string name="widget_shuffle">Another photo</string>
+    <string name="widget_ask">Today\'s question</string>
+    <string name="snap_widget">Capture or write</string>
+    <string name="snap_about">Straight to the camera, or straight to writing</string>
+    <string name="snap_catch">Capture</string>
+    <string name="snap_catch_ask">What\'s in front of you?</string>
+    <string name="snap_write">Write</string>
+    <string name="snap_write_ask">What\'s on your mind?</string>
+    <string name="snap_name">This moment</string>
+    <string name="snap_done">Continue</string>
+    <string name="snap_close">Close</string>
+    <string name="snap_gallery">Gallery</string>
+    <string name="snap_flip">Switch camera</string>
+    <string name="snap_photo">Photo</string>
+    <string name="snap_shoot">Take photo</string>
+    <string name="snap_record">Record video</string>
+    <string name="snap_words">What\'s happening?</string>
+    <string name="snap_refused">Allow the camera to take photos here. You can still write and use the gallery.</string>
+    <string name="snap_allow">Allow camera</string>
+    <string name="snap_missed">That one couldn\'t be saved. Try again.</string>
+    <string name="snap_remove">Remove this one</string>
+    <string name="snap_remove_ask">Remove this one?</string>
+    <string name="snap_remove_yes">Remove</string>
+    <string name="snap_cancel">Cancel</string>
+    <string name="snap_leave">Not finished yet</string>
+    <string name="snap_later">Keep it, continue later</string>
+    <string name="snap_drop">Discard</string>
+</resources>

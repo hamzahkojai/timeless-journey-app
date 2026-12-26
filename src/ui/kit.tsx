@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
+import { t } from '../lib/lang';
 import { addLayer, hideToast, useApp } from '../lib/store';
 
 /** Gives the back button something to do first, as long as `on`. */
@@ -63,7 +64,7 @@ const settle = (a: Ask, v?: string) => {
 /** Resolves with the chosen option, or undefined when the question is dismissed. */
 export const ask = (q: Omit<Ask, 'done' | 'input'>) => new Promise<string | undefined>((done) => useAsk.setState({ ask: { ...q, done } }));
 export const askText = (title: string, start = '') =>
-  new Promise<string | undefined>((done) => useAsk.setState({ ask: { title, input: start, options: [{ id: 'ok', label: 'Simpan', strong: true }], done } }));
+  new Promise<string | undefined>((done) => useAsk.setState({ ask: { title, input: start, options: [{ id: 'ok', label: t('Simpan', 'Save'), strong: true }], done } }));
 
 function Question({ a }: { a: Ask }) {
   const [v, setV] = useState(a.input ?? '');
@@ -87,7 +88,7 @@ function Question({ a }: { a: Ask }) {
             {o.label}
           </button>
         ))}
-        <button type="button" className="soft" style={{ textAlign: 'center', minHeight: 40 }} onClick={() => settle(a)}>Batal</button>
+        <button type="button" className="soft" style={{ textAlign: 'center', minHeight: 40 }} onClick={() => settle(a)}>{t('Batal', 'Cancel')}</button>
       </motion.form>
     </>
   );

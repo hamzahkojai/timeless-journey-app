@@ -28,7 +28,7 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     private static void show(Context ctx, SharedPreferences p) {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Peringatan menulis", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, Words.t("Peringatan menulis", "Writing reminder"), NotificationManager.IMPORTANCE_DEFAULT));
         String[] lines = p.getString("prompts", "What happened today?").split("\n");
         int turn = p.getInt("turn", 0);
         String line = lines[turn % lines.length];

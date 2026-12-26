@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { t } from './lang';
 import { fail } from './store';
 
 /** One thing plays at a time, so every card and the big player share this. */
@@ -29,7 +30,7 @@ export function play(url: string, start = 0) {
     // Stopping or changing songs while one loads also lands here, and is no fault.
     if (get().url !== url || e?.name === 'AbortError') return;
     set({ on: false, wait: false });
-    fail('Lagu ni tak dapat dimainkan. Semak internet dan cuba lagi.');
+    fail(t('Lagu ni tak dapat dimainkan. Semak internet dan cuba lagi.', 'This song can\'t be played. Check your internet and try again.'));
   });
 }
 /** Stops the sound, or only `url` when one is given. */

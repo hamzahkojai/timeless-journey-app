@@ -2,6 +2,7 @@ import { Pause, Play } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { length } from '../lib/dates';
+import { t } from '../lib/lang';
 import { silence } from '../lib/sound';
 
 /** A video in the row of photos. It plays while it is the one on screen, and swipes away like a photo. */
@@ -53,9 +54,9 @@ export function Film({ url, poster, on, play, close }: { url: string; poster: st
       </motion.div>
       {!bad && on && (
         <div className="reel">
-          <button className="icon" onClick={() => (going ? box.current?.pause() : start())} aria-label={going ? 'Berhenti' : 'Main video'}>{going ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>
+          <button className="icon" onClick={() => (going ? box.current?.pause() : start())} aria-label={going ? t('Berhenti', 'Pause') : t('Main video', 'Play video')}>{going ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>
           <span>{length(at * 1000)}</span>
-          <input type="range" className="seek" min={0} max={long || 1} step={0.05} value={Math.min(at, long || 1)} aria-label="Bahagian video" style={{ '--at': `${long ? (at / long) * 100 : 0}%` } as CSSProperties} onChange={(e) => seek(+e.target.value)} />
+          <input type="range" className="seek" min={0} max={long || 1} step={0.05} value={Math.min(at, long || 1)} aria-label={t('Bahagian video', 'Video position')} style={{ '--at': `${long ? (at / long) * 100 : 0}%` } as CSSProperties} onChange={(e) => seek(+e.target.value)} />
           <span>{length(long * 1000)}</span>
         </div>
       )}

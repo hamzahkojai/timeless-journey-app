@@ -1,5 +1,7 @@
-export const MONTHS = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
-export const DAYS = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+import { t } from './lang';
+
+export const MONTHS = [t('Januari', 'January'), t('Februari', 'February'), t('Mac', 'March'), 'April', t('Mei', 'May'), t('Jun', 'June'), t('Julai', 'July'), t('Ogos', 'August'), 'September', t('Oktober', 'October'), 'November', t('Disember', 'December')];
+export const DAYS = [t('Ahad', 'Sunday'), t('Isnin', 'Monday'), t('Selasa', 'Tuesday'), t('Rabu', 'Wednesday'), t('Khamis', 'Thursday'), t('Jumaat', 'Friday'), t('Sabtu', 'Saturday')];
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export const dayKey = (ms: number) => {
@@ -11,7 +13,7 @@ export const monthKey = (ms: number) => dayKey(ms).slice(0, 7);
 export const clock = (ms: number) => {
   const d = new Date(ms);
   const h = d.getHours();
-  const part = h < 12 ? 'pagi' : h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam';
+  const part = h < 12 ? t('pagi', 'am') : t(h < 14 ? 'tengah hari' : h < 19 ? 'petang' : 'malam', 'pm');
   return `${h % 12 || 12}:${pad(d.getMinutes())} ${part}`;
 };
 export const longDate = (ms: number) => {
@@ -25,7 +27,7 @@ export const shortDate = (ms: number) => {
 export const weekday = (ms: number) => DAYS[new Date(ms).getDay()];
 
 export const greeting = (h = new Date().getHours()) =>
-  h < 12 ? 'Selamat pagi' : h < 14 ? 'Selamat tengah hari' : h < 19 ? 'Selamat petang' : 'Selamat malam';
+  h < 12 ? t('Selamat pagi', 'Good morning') : h < 14 ? t('Selamat tengah hari', 'Good afternoon') : h < 19 ? t('Selamat petang', 'Good afternoon') : t('Selamat malam', 'Good evening');
 
 export const inputValue = (ms: number) => {
   const d = new Date(ms);

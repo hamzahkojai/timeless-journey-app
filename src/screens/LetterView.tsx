@@ -2,6 +2,7 @@ import { ArrowLeft, BookHeart, CalendarClock, Lock, MoreVertical, Trash2 } from 
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { longDate } from '../lib/dates';
+import { t } from '../lib/lang';
 import { dayTime, dropLetter, entryOf, keepAsEntry, saveLetter, stateOf, tellPhone, toWhom, wait } from '../lib/letters';
 import { native } from '../lib/native';
 import { outside } from '../lib/start';
@@ -29,24 +30,24 @@ export function LetterView({ id }: { id: string }) {
   };
   const remove = async () => {
     setMenu(false);
-    if (!(await ask({ title: 'Buang surat ni?', text: 'Surat ni hilang terus, tak masuk tong sampah.', options: [{ id: 'y', label: 'Buang surat' }] }))) return;
+    if (!(await ask({ title: t('Buang surat ni?', 'Delete this letter?'), text: t('Surat ni hilang terus, tak masuk tong sampah.', 'It will be gone for good. Letters don\'t go to the trash.'), options: [{ id: 'y', label: t('Buang surat', 'Delete letter') }] }))) return;
     close();
     await dropLetter(id).catch(fail);
   };
   return (
     <div className="screen">
-      <div className="bar"><button className="icon" onClick={close} aria-label="Kembali"><ArrowLeft /></button><h2 className="grow cut">{state === 'read' ? `Untuk ${toWhom(l)}` : 'Surat'}</h2><button className="icon" onClick={() => setMenu(true)} aria-label="Lagi"><MoreVertical size={21} /></button></div>
+      <div className="bar"><button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button><h2 className="grow cut">{state === 'read' ? t(`Untuk ${toWhom(l)}`, `For ${toWhom(l)}`) : t('Surat', 'Letter')}</h2><button className="icon" onClick={() => setMenu(true)} aria-label={t('Lagi', 'More')}><MoreVertical size={21} /></button></div>
       {state === 'read' ? (
         <motion.div className="scroll" initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} style={{ paddingBottom: 'calc(var(--bottom) + 30px)' }}>
           <div className="letterpaper read">
             <span className="small" style={{ opacity: 0.7 }}>{longDate(l.sealedAt ?? l.createdAt)}</span>
-            <strong className="dear">Untuk {toWhom(l)},</strong>
+            <strong className="dear">{t('Untuk', 'For')} {toWhom(l)},</strong>
             {l.text && <p>{l.text}</p>}
           </div>
           {pics.length > 0 && <div className="tiles" style={{ marginTop: 16 }}>{pics.map((m, i) => <Pic key={m.id} m={m} onClick={() => setZoom(i)} />)}</div>}
           <div style={{ display: 'grid', gap: 12, paddingTop: 16 }}>
             {l.media.filter((m) => m.kind === 'audio').map((m) => <VoiceCard key={m.id} m={m} />)}
-            <button className="btn wide" onClick={() => (entry ? open({ name: 'entry', id: entry.id, list: [entry.id] }) : void keepAsEntry(l).then(() => toast('Surat dah masuk dalam jurnal.'), fail))}><BookHeart size={19} /> {entry ? 'Tengok dalam jurnal' : 'Masukkan dalam jurnal'}</button>
+            <button className="btn wide" onClick={() => (entry ? open({ name: 'entry', id: entry.id, list: [entry.id] }) : void keepAsEntry(l).then(() => toast(t('Surat dah masuk dalam jurnal.', 'The letter is in your journal.')), fail))}><BookHeart size={19} /> {entry ? t('Tengok dalam jurnal', 'See it in the journal') : t('Masukkan dalam jurnal', 'Add to the journal')}</button>
           </div>
         </motion.div>
       ) : (
@@ -54,20 +55,20 @@ export function LetterView({ id }: { id: string }) {
           <div className={'bigletter' + (breaking ? ' breaking' : '')}>
             <span className="inside" /><span className="body" /><span className="flap" /><span className="wax">T</span>
           </div>
-          <h2>Untuk {toWhom(l)}</h2>
+          <h2>{t('Untuk', 'For')} {toWhom(l)}</h2>
           {state === 'here' ? <>
-            <p className="soft">Kau tulis pada {longDate(l.sealedAt!)}.</p>
-            <button className="btn gold" style={{ minHeight: 56, borderRadius: 28, padding: '0 38px' }} disabled={breaking} onClick={unseal}>Buka surat</button>
+            <p className="soft">{t('Kau tulis pada', 'You wrote this on')} {longDate(l.sealedAt!)}.</p>
+            <button className="btn gold" style={{ minHeight: 56, borderRadius: 28, padding: '0 38px' }} disabled={breaking} onClick={unseal}>{t('Buka surat', 'Open the letter')}</button>
           </> : <>
-            <p className="soft"><Lock size={15} style={{ verticalAlign: -2 }} /> Boleh dibuka {longDate(dayTime(l.day))}</p>
+            <p className="soft"><Lock size={15} style={{ verticalAlign: -2 }} /> {t('Boleh dibuka', 'Opens on')} {longDate(dayTime(l.day))}</p>
             <strong className="until">{wait(l.day)}</strong>
           </>}
         </div>
       )}
       <AnimatePresence>{zoom != null && <Viewer all={pics} first={zoom} play={(m) => void outside(() => native.playVideo({ file: m.file }))} close={() => setZoom(undefined)} />}</AnimatePresence>
-      <Sheet open={menu} close={() => setMenu(false)} title="Surat ni">
-        {state === 'locked' && <button className="option" onClick={() => { setMenu(false); setMoving(true); }}><CalendarClock size={20} /> Tukar tarikh buka</button>}
-        <button className="option" style={{ color: 'var(--danger)' }} onClick={() => void remove()}><Trash2 size={20} /> Buang</button>
+      <Sheet open={menu} close={() => setMenu(false)} title={t('Surat ni', 'This letter')}>
+        {state === 'locked' && <button className="option" onClick={() => { setMenu(false); setMoving(true); }}><CalendarClock size={20} /> {t('Tukar tarikh buka', 'Change the opening date')}</button>}
+        <button className="option" style={{ color: 'var(--danger)' }} onClick={() => void remove()}><Trash2 size={20} /> {t('Buang', 'Delete')}</button>
       </Sheet>
       <DaySheet open={moving} close={() => setMoving(false)} day={l.day} set={(day) => void saveLetter({ ...l, day }).then(() => tellPhone()).catch(fail)} />
     </div>

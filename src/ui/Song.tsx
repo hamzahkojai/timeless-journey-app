@@ -4,13 +4,14 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { listen, TOO_LONG, type Listened } from '../lib/chorus';
 import { length } from '../lib/dates';
+import { t } from '../lib/lang';
 import { native, src } from '../lib/native';
 import { play, seek, silence, toggle, useSound } from '../lib/sound';
 import { fail, useApp } from '../lib/store';
 import type { Song, SongLook } from '../lib/types';
 import { useLayer } from './kit';
 
-export const LOOKS: [SongLook, string][] = [['compact', 'Compact'], ['vinyl', 'Vinil'], ['cd', 'CD'], ['tape', 'Kaset'], ['wash', 'Wash'], ['album', 'Album']];
+export const LOOKS: [SongLook, string][] = [['compact', 'Compact'], ['vinyl', t('Vinil', 'Vinyl')], ['cd', 'CD'], ['tape', t('Kaset', 'Cassette')], ['wash', 'Wash'], ['album', 'Album']];
 export const artOf = (s: Song) => s.art ?? (s.media?.thumb ? src.thumb(s.media) : '');
 export const urlOf = (s: Song) => (s.media ? src.file(s.media) : (s.preview ?? ''));
 
@@ -55,7 +56,7 @@ export function PlayButton({ url, big, start }: { url: string; big?: boolean; st
   const mine = s.url === url;
   const on = mine && s.on;
   return (
-    <button className={'playbtn' + (big ? ' big' : '') + (on && s.wait ? ' wait' : '')} onClick={() => toggle(url, start)} aria-label={on ? 'Berhenti' : 'Main'}>
+    <button className={'playbtn' + (big ? ' big' : '') + (on && s.wait ? ' wait' : '')} onClick={() => toggle(url, start)} aria-label={on ? t('Berhenti', 'Pause') : t('Main', 'Play')}>
       {!big && <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" />{(on || (mine && s.at > 0)) && <circle cx="22" cy="22" r="20" pathLength={1} strokeDasharray={`${on && s.wait ? 0.25 : mine ? s.at : 0} 2`} className="done" />}</svg>}
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span key={on ? 'on' : 'off'} initial={{ scale: 0.3, rotate: -60, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }} transition={{ duration: 0.18 }}>
@@ -80,7 +81,7 @@ function Player({ song, look, setLook, close }: { song: Song; look: SongLook; se
       drag="y" dragListener={false} dragControls={drag} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} onDragEnd={(_, i) => (i.offset.y > 120 || i.velocity.y > 700) && close()}
     >
       {art && <img className={'haze' + (on ? ' on' : '')} src={art} alt="" />}
-      <div className="bar"><button className="icon" onClick={close} aria-label="Tutup pemain"><ChevronDown /></button><span className="grow" />{song.url && <button className="icon" aria-label="Buka lagu penuh" onClick={() => native.openLink({ url: song.url! }).catch(fail)}><ExternalLink size={20} /></button>}</div>
+      <div className="bar"><button className="icon" onClick={close} aria-label={t('Tutup pemain', 'Close player')}><ChevronDown /></button><span className="grow" />{song.url && <button className="icon" aria-label={t('Buka lagu penuh', 'Open the full song')} onClick={() => native.openLink({ url: song.url! }).catch(fail)}><ExternalLink size={20} /></button>}</div>
       <div className="stagebox" onPointerDown={(e) => drag.start(e)}>
         <AnimatePresence mode="popLayout">
           <motion.div key={look} className="giant" initial={{ scale: 0.5, opacity: 0, rotate: -14, y: 40 }} animate={{ scale: 1, opacity: 1, rotate: 0, y: 0 }} exit={{ scale: 0.7, opacity: 0, rotate: 12 }} transition={{ type: 'spring', stiffness: 210, damping: 19, delay: 0.08 }}>
@@ -94,12 +95,12 @@ function Player({ song, look, setLook, close }: { song: Song; look: SongLook; se
         {url ? (
           <>
             <div>
-              <input className="seek" type="range" min={0} max={1} step={0.001} value={at} aria-label="Kedudukan lagu" style={{ '--at': `${at * 100}%` } as CSSProperties} onChange={(e) => s.url === url && seek(+e.target.value)} />
-              <div className="row small soft"><span className="grow">{song.media ? 'Lagu sendiri' : 'Pratonton 30 saat'}</span>{s.url === url && s.left > 0 && <span style={{ fontVariantNumeric: 'tabular-nums' }}>-{length(s.left * 1000)}</span>}</div>
+              <input className="seek" type="range" min={0} max={1} step={0.001} value={at} aria-label={t('Kedudukan lagu', 'Song position')} style={{ '--at': `${at * 100}%` } as CSSProperties} onChange={(e) => s.url === url && seek(+e.target.value)} />
+              <div className="row small soft"><span className="grow">{song.media ? t('Lagu sendiri', 'My own song') : t('Pratonton 30 saat', '30-second preview')}</span>{s.url === url && s.left > 0 && <span style={{ fontVariantNumeric: 'tabular-nums' }}>-{length(s.left * 1000)}</span>}</div>
             </div>
             <PlayButton url={url} big start={song.start} />
           </>
-        ) : <p className="soft">Lagu ni tak ada bunyi untuk dimainkan.</p>}
+        ) : <p className="soft">{t('Lagu ni tak ada bunyi untuk dimainkan.', 'This song has no sound to play.')}</p>}
         {setLook && (
           <div className="looks">
             {LOOKS.map(([id, name]) => <button key={id} className={look === id ? 'on' : ''} aria-pressed={look === id} onClick={() => setLook(id)}><Look look={id} art={art} on={look === id && on} /><span>{name}</span></button>)}
@@ -114,7 +115,7 @@ function Player({ song, look, setLook, close }: { song: Song; look: SongLook; se
 export const LookBar = ({ song, set }: { song: Song; set: (l: SongLook) => void }) => {
   const fallback = useApp((s) => s.settings.songLook);
   const now = song.look ?? fallback ?? 'vinyl';
-  return <div className="hscroll lookbar" role="group" aria-label="Gaya lagu">{LOOKS.map(([id, n]) => <button key={id} className={'chip' + (now === id ? ' on' : '')} aria-pressed={now === id} onClick={() => set(id)}>{n}</button>)}</div>;
+  return <div className="hscroll lookbar" role="group" aria-label={t('Gaya lagu', 'Song style')}>{LOOKS.map(([id, n]) => <button key={id} className={'chip' + (now === id ? ' on' : '')} aria-pressed={now === id} onClick={() => set(id)}>{n}</button>)}</div>;
 };
 
 /** Where the song starts: the bars show how loud it is, and dragging picks another spot. */
@@ -138,15 +139,15 @@ export function StartBar({ song, set }: { song: Song; set: (start: number) => vo
   if (!whole) return null;
   return (
     <div className="startbar">
-      <div className="row small"><span className="grow">Mula di <b>{length(start * 1000)}</b></span>{!ear && <span className="soft">Mendengar lagu…</span>}</div>
+      <div className="row small"><span className="grow">{t('Mula di', 'Starts at')} <b>{length(start * 1000)}</b></span>{!ear && <span className="soft">{t('Mendengar lagu…', 'Listening to the song…')}</span>}</div>
       <div className={'sound' + (ear ? '' : ' wait')}>
         {(best?.wave ?? Array<number>(72).fill(0.35)).map((v, i, l) => <i key={i} className={i / l.length < start / whole - 0.007 ? '' : i / l.length <= at ? 'past' : 'in'} style={{ height: `${12 + v * 88}%` }} />)}
         <span className="mark" style={{ left: `${(start / whole) * 100}%` }} />
-        <input type="range" min={0} max={Math.max(1, whole - 5)} step={0.5} value={start} aria-label="Mula lagu di" style={{ width: `${(1 - 5 / whole) * 100}%` }} onChange={(e) => set(+e.target.value)} onPointerUp={(e) => go(+e.currentTarget.value)} />
+        <input type="range" min={0} max={Math.max(1, whole - 5)} step={0.5} value={start} aria-label={t('Mula lagu di', 'Start the song at')} style={{ width: `${(1 - 5 / whole) * 100}%` }} onChange={(e) => set(+e.target.value)} onPointerUp={(e) => go(+e.currentTarget.value)} />
       </div>
       <div className="row" style={{ gap: 8 }}>
-        <button className="chip" disabled={!best} onClick={() => best && go(best.start)}><Sparkles size={15} /> Part best</button>
-        <button className="chip" onClick={() => go(0)}><SkipBack size={15} /> Dari awal</button>
+        <button className="chip" disabled={!best} onClick={() => best && go(best.start)}><Sparkles size={15} /> {t('Part best', 'Best part')}</button>
+        <button className="chip" onClick={() => go(0)}><SkipBack size={15} /> {t('Dari awal', 'From the start')}</button>
       </div>
     </div>
   );
@@ -160,11 +161,11 @@ export function SongCard({ song, end, still, setLook }: { song: Song; end?: Reac
   const on = useSound((s) => s.on && s.url === url);
   const look = still ? 'compact' : (song.look ?? fallback ?? 'vinyl');
   useEffect(() => () => silence(url), [url]);
-  const face = <button className="face" onClick={() => url && toggle(url, song.start)} aria-label={on ? 'Berhenti' : 'Dengar'}><Look look={look} art={art} on={on} title={look === 'compact' || look === 'wash' ? undefined : song.title} />{on && <Notes />}</button>;
+  const face = <button className="face" onClick={() => url && toggle(url, song.start)} aria-label={on ? t('Berhenti', 'Pause') : t('Dengar', 'Listen')}><Look look={look} art={art} on={on} title={look === 'compact' || look === 'wash' ? undefined : song.title} />{on && <Notes />}</button>;
   const name = (
     <div className="grow" onClick={still ? undefined : () => setBig(true)}>
       <div className="run"><b>{song.title}</b></div>
-      <div className="cut small soft">{song.artist ?? (song.media ? 'Lagu sendiri' : '')}</div>
+      <div className="cut small soft">{song.artist ?? (song.media ? t('Lagu sendiri', 'My own song') : '')}</div>
     </div>
   );
   return (

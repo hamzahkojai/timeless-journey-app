@@ -150,7 +150,7 @@ class Talk {
                 if (!text.isEmpty()) ear.heard(text);
             }
         } catch (IOException | InterruptedException | RuntimeException e) {
-            error = "Tak dapat tukar suara jadi tulisan. Semak ruang telefon, lepas tu cuba lagi.";
+            error = Words.t("Tak dapat tukar suara jadi tulisan. Semak ruang telefon, lepas tu cuba lagi.", "Couldn't turn your voice into text. Check your phone's free space, then try again.");
         }
         listening = false;
         if (at != 0) shut(at);

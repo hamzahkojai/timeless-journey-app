@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { bringIn } from '../lib/add';
 import { cleanLink } from '../lib/convert';
 import { longDate } from '../lib/dates';
+import { amount, t } from '../lib/lang';
 import { native, src } from '../lib/native';
 import { hostOf, REST, STARTERS } from '../lib/sort';
 import { outside, pickFromGallery, shoot } from '../lib/start';
@@ -25,7 +26,7 @@ export const inFolder = (items: Record<string, Item>, id: string) => Object.valu
 export function FolderCard({ f, items, onClick }: { f: Folder; items: Item[]; onClick: () => void }) {
   const seen = [...items.filter((i) => i.media), ...items.filter((i) => !i.media)].slice(0, 3);
   return (
-    <button className="folder" style={{ '--c': f.color } as React.CSSProperties} onClick={onClick} aria-label={`${f.name}, ${items.length} simpanan`}>
+    <button className="folder" style={{ '--c': f.color } as React.CSSProperties} onClick={onClick} aria-label={`${f.name}, ${amount(items.length, 'simpanan', 'thing')}`}>
       <span className="back" />
       {seen.map((i, k) => <span key={i.id} className={`peek p${k}`}>{i.media ? <img src={src.thumb(i.media) || src.full(i.media)} alt="" loading="lazy" /> : <span>{i.title || i.note || hostOf(i.url)}</span>}</span>)}
       <span className="front"><i>{f.face}</i><b className="cut">{f.name}</b><small>{items.length}</small></span>
@@ -50,14 +51,14 @@ function AddSheet({ on, close, folderId }: { on: boolean; close: () => void; fol
     if (all.length) await keepPhotos(all, folderId);
   };
   return (
-    <Sheet open={on} close={close} title="Simpan apa?">
+    <Sheet open={on} close={close} title={t('Simpan apa?', 'What do you want to save?')}>
       <form style={{ display: 'grid', gap: 12, paddingBottom: 10 }} onSubmit={(e) => { e.preventDefault(); if (v.trim()) save(); }}>
-        <textarea className="field" rows={3} autoCapitalize="none" placeholder="Tampal link, atau tulis nota" aria-label="Link atau nota" value={v} onChange={(e) => setV(e.target.value)} style={{ resize: 'none' }} />
-        <button className="btn gold wide" disabled={!v.trim()}>{link ? 'Simpan link' : 'Simpan nota'}</button>
+        <textarea className="field" rows={3} autoCapitalize="none" placeholder={t('Tampal link, atau tulis nota', 'Paste a link, or write a note')} aria-label={t('Link atau nota', 'Link or note')} value={v} onChange={(e) => setV(e.target.value)} style={{ resize: 'none' }} />
+        <button className="btn gold wide" disabled={!v.trim()}>{link ? t('Simpan link', 'Save link') : t('Simpan nota', 'Save note')}</button>
       </form>
-      <button className="option" onClick={() => photos(async () => bringIn(await pickFromGallery())).catch(fail)}><Images size={20} /> Gambar dari galeri</button>
-      <button className="option" onClick={() => photos(async () => { const m = await shoot('image'); return m ? [m] : []; }).catch(fail)}><Camera size={20} /> Ambil gambar</button>
-      {!folderId && <p className="small soft" style={{ paddingTop: 10 }}>App pilih folder sendiri. Kalau kau pindahkan, app belajar untuk yang seterusnya.</p>}
+      <button className="option" onClick={() => photos(async () => bringIn(await pickFromGallery())).catch(fail)}><Images size={20} /> {t('Gambar dari galeri', 'Photos from gallery')}</button>
+      <button className="option" onClick={() => photos(async () => { const m = await shoot('image'); return m ? [m] : []; }).catch(fail)}><Camera size={20} /> {t('Ambil gambar', 'Take a photo')}</button>
+      {!folderId && <p className="small soft" style={{ paddingTop: 10 }}>{t('App pilih folder sendiri. Kalau kau pindahkan, app belajar untuk yang seterusnya.', 'The app picks a folder by itself. If you move something, it learns for next time.')}</p>}
     </Sheet>
   );
 }
@@ -67,7 +68,7 @@ function FolderSheet({ f, on, close, gone }: { f?: Folder; on: boolean; close: (
   useEffect(() => { if (on) setD(f ? { ...f, words: f.words.join(', ') } : { name: '', face: '⭐', color: COLORS[5], words: '' }); }, [on]);
   const words = d.words.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
   return (
-    <Sheet open={on} close={close} title={f ? 'Edit folder' : 'Folder baru'}>
+    <Sheet open={on} close={close} title={f ? 'Edit folder' : t('Folder baru', 'New folder')}>
       <form style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }} onSubmit={(e) => {
         e.preventDefault();
         const name = d.name.trim();
@@ -75,19 +76,19 @@ function FolderSheet({ f, on, close, gone }: { f?: Folder; on: boolean; close: (
         close();
         (f ? saveFolder({ ...f, name, face: d.face, color: d.color, words }) : newFolder(name, d.face, d.color, words)).catch(fail);
       }}>
-        <input className="field" placeholder="Nama folder" aria-label="Nama folder" maxLength={30} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+        <input className="field" placeholder={t('Nama folder', 'Folder name')} aria-label={t('Nama folder', 'Folder name')} maxLength={30} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
         <div className="hscroll faces">{[...new Set([d.face, ...STARTERS.map((s) => s.face), ...FACES])].map((x) => <button type="button" key={x} className={x === d.face ? 'on' : ''} aria-pressed={x === d.face} onClick={() => setD({ ...d, face: x })}>{x}</button>)}</div>
-        <div className="hues">{COLORS.map((c, i) => <button type="button" key={c} style={{ background: c }} className={c === d.color ? 'on' : ''} aria-label={`Warna ${i + 1}`} aria-pressed={c === d.color} onClick={() => setD({ ...d, color: c })} />)}</div>
-        <label style={{ display: 'grid', gap: 7 }}><span className="small soft">Perkataan yang masuk folder ni sendiri, asingkan dengan koma</span><input className="field" autoCapitalize="none" placeholder="kereta, mudah.my, tayar" value={d.words} onChange={(e) => setD({ ...d, words: e.target.value })} /></label>
-        <button className="btn gold wide" disabled={!d.name.trim()}>Simpan</button>
+        <div className="hues">{COLORS.map((c, i) => <button type="button" key={c} style={{ background: c }} className={c === d.color ? 'on' : ''} aria-label={t(`Warna ${i + 1}`, `Colour ${i + 1}`)} aria-pressed={c === d.color} onClick={() => setD({ ...d, color: c })} />)}</div>
+        <label style={{ display: 'grid', gap: 7 }}><span className="small soft">{t('Perkataan yang masuk folder ni sendiri, asingkan dengan koma', 'Words that go into this folder by themselves, separated by commas')}</span><input className="field" autoCapitalize="none" placeholder={t('kereta, mudah.my, tayar', 'car, mudah.my, tyres')} value={d.words} onChange={(e) => setD({ ...d, words: e.target.value })} /></label>
+        <button className="btn gold wide" disabled={!d.name.trim()}>{t('Simpan', 'Save')}</button>
         {f && f.id !== REST && (
           <button type="button" className="btn wide" style={{ color: 'var(--danger)' }} onClick={async () => {
             close();
-            if (await ask({ title: `Buang folder ${f.name}?`, text: 'Isinya tak hilang, cuma dipindahkan ke folder lain.', options: [{ id: 'y', label: 'Buang folder' }] })) {
+            if (await ask({ title: t(`Buang folder ${f.name}?`, `Delete the folder ${f.name}?`), text: t('Isinya tak hilang, cuma dipindahkan ke folder lain.', 'What\'s inside isn\'t lost, just moved to other folders.'), options: [{ id: 'y', label: t('Buang folder', 'Delete folder') }] })) {
               gone?.();
               deleteFolder(f.id).catch(fail);
             }
-          }}><Trash2 size={18} /> Buang folder</button>
+          }}><Trash2 size={18} /> {t('Buang folder', 'Delete folder')}</button>
         )}
       </form>
     </Sheet>
@@ -98,7 +99,7 @@ function ItemCard({ i, menu, onClick }: { i: Item; menu: () => void; onClick: ()
   const host = hostOf(i.url);
   return (
     <div className={`keep ${i.kind}`}>
-      <button className="face" onClick={onClick} aria-label={i.title || i.note || host || 'Gambar'}>
+      <button className="face" onClick={onClick} aria-label={i.title || i.note || host || t('Gambar', 'Photo')}>
         {i.media ? <span className="shot2" style={i.kind === 'photo' && i.media.w && i.media.h ? { aspectRatio: Math.max(0.6, Math.min(1.6, i.media.w / i.media.h)) } : undefined}><Pic m={i.media} /></span>
           : i.kind === 'link' && <span className="mono">{host.charAt(0).toUpperCase()}</span>}
         {(i.kind !== 'photo' || i.title || i.note) && (
@@ -109,7 +110,7 @@ function ItemCard({ i, menu, onClick }: { i: Item; menu: () => void; onClick: ()
           </span>
         )}
       </button>
-      <button className="dots3" onClick={menu} aria-label="Pilihan"><MoreVertical size={17} /></button>
+      <button className="dots3" onClick={menu} aria-label={t('Pilihan', 'Options')}><MoreVertical size={17} /></button>
     </div>
   );
 }
@@ -153,19 +154,19 @@ function Items({ list, empty }: { list: Item[]; empty: string }) {
       {!list.length && <div className="empty"><p>{empty}</p></div>}
       <div className="masonry">{cols.map((c, k) => <div key={k}>{c.map((i) => <ItemCard key={i.id} i={i} menu={() => setMenu(i)} onClick={() => tap(i)} />)}</div>)}</div>
       <div ref={end} />
-      <Sheet open={!!menu} close={() => setMenu(undefined)} title={menu?.title || (menu?.kind === 'photo' ? 'Gambar ni' : menu?.kind === 'note' ? 'Nota ni' : 'Link ni')}>
+      <Sheet open={!!menu} close={() => setMenu(undefined)} title={menu?.title || (menu?.kind === 'photo' ? t('Gambar ni', 'This photo') : menu?.kind === 'note' ? t('Nota ni', 'This note') : t('Link ni', 'This link'))}>
         {menu && (
           <>
-            <p className="small soft" style={{ paddingBottom: 6 }}>Disimpan {longDate(menu.createdAt)} dalam {folders[menu.folderId]?.name}</p>
-            <button className="option" onClick={() => { setMoving(menu); setMenu(undefined); }}><FolderInput size={20} /> Pindah folder</button>
-            <button className="option" onClick={() => { setEdit(menu); setMenu(undefined); }}><Pencil size={20} /> Edit tajuk dan nota</button>
-            <button className="option" onClick={() => { setMenu(undefined); write(menu); }}><SquarePen size={20} /> Tulis jurnal pasal ni</button>
-            <button className="option" onClick={() => { setMenu(undefined); void outside(() => native.share({ files: menu.kind === 'photo' ? [menu.media!.file] : [], text: [menu.title, menu.note, menu.url].filter(Boolean).join('\n') })); }}><Share2 size={20} /> Kongsi</button>
-            <button className="option" style={{ color: 'var(--danger)' }} onClick={async () => { setMenu(undefined); if (await ask({ title: 'Buang simpanan ni?', options: [{ id: 'y', label: 'Buang' }] })) deleteItem(menu.id).catch(fail); }}><Trash2 size={20} /> Buang</button>
+            <p className="small soft" style={{ paddingBottom: 6 }}>{t(`Disimpan ${longDate(menu.createdAt)} dalam`, `Saved ${longDate(menu.createdAt)} in`)} {folders[menu.folderId]?.name}</p>
+            <button className="option" onClick={() => { setMoving(menu); setMenu(undefined); }}><FolderInput size={20} /> {t('Pindah folder', 'Move to another folder')}</button>
+            <button className="option" onClick={() => { setEdit(menu); setMenu(undefined); }}><Pencil size={20} /> {t('Edit tajuk dan nota', 'Edit title and note')}</button>
+            <button className="option" onClick={() => { setMenu(undefined); write(menu); }}><SquarePen size={20} /> {t('Tulis jurnal pasal ni', 'Write about this')}</button>
+            <button className="option" onClick={() => { setMenu(undefined); void outside(() => native.share({ files: menu.kind === 'photo' ? [menu.media!.file] : [], text: [menu.title, menu.note, menu.url].filter(Boolean).join('\n') })); }}><Share2 size={20} /> {t('Kongsi', 'Share')}</button>
+            <button className="option" style={{ color: 'var(--danger)' }} onClick={async () => { setMenu(undefined); if (await ask({ title: t('Buang simpanan ni?', 'Delete this?'), options: [{ id: 'y', label: t('Buang', 'Delete') }] })) deleteItem(menu.id).catch(fail); }}><Trash2 size={20} /> {t('Buang', 'Delete')}</button>
           </>
         )}
       </Sheet>
-      <Sheet open={!!moving} close={() => setMoving(undefined)} title="Pindah ke mana?">
+      <Sheet open={!!moving} close={() => setMoving(undefined)} title={t('Pindah ke mana?', 'Move where?')}>
         <div className="places">
           {moving && targets.map((f) => <button key={f.id} className={f.id === moving.folderId ? 'on' : ''} style={{ '--c': f.color } as React.CSSProperties} onClick={() => { const i = moving; setMoving(undefined); if (f.id !== i.folderId) moveItem(i, f.id).catch(fail); }}><i>{f.face}</i><span className="cut">{f.name}</span></button>)}
         </div>
@@ -177,21 +178,21 @@ function Items({ list, empty }: { list: Item[]; empty: string }) {
 }
 
 function EditSheet({ i, close }: { i?: Item; close: () => void }) {
-  const [t, setT] = useState('');
+  const [title, setTitle] = useState('');
   const [n, setN] = useState('');
-  useEffect(() => { if (i) { setT(i.title ?? ''); setN(i.note ?? ''); } }, [i]);
+  useEffect(() => { if (i) { setTitle(i.title ?? ''); setN(i.note ?? ''); } }, [i]);
   return (
-    <Sheet open={!!i} close={close} title={i?.kind === 'note' ? 'Nota' : 'Edit'}>
-      <form style={{ display: 'grid', gap: 12 }} onSubmit={(e) => { e.preventDefault(); close(); saveItem({ ...i!, title: t.trim() || undefined, note: n.trim() || undefined }).catch(fail); }}>
-        <input className="field" placeholder="Tajuk" aria-label="Tajuk" value={t} onChange={(e) => setT(e.target.value)} />
-        <textarea className="field" rows={i?.kind === 'note' ? 9 : 4} placeholder="Nota" aria-label="Nota" value={n} onChange={(e) => setN(e.target.value)} style={{ resize: 'none' }} />
-        <button className="btn gold wide" disabled={i?.kind === 'note' && !n.trim() && !t.trim()}>Simpan</button>
+    <Sheet open={!!i} close={close} title={i?.kind === 'note' ? t('Nota', 'Note') : 'Edit'}>
+      <form style={{ display: 'grid', gap: 12 }} onSubmit={(e) => { e.preventDefault(); close(); saveItem({ ...i!, title: title.trim() || undefined, note: n.trim() || undefined }).catch(fail); }}>
+        <input className="field" placeholder={t('Tajuk', 'Title')} aria-label={t('Tajuk', 'Title')} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <textarea className="field" rows={i?.kind === 'note' ? 9 : 4} placeholder={t('Nota', 'Note')} aria-label={t('Nota', 'Note')} value={n} onChange={(e) => setN(e.target.value)} style={{ resize: 'none' }} />
+        <button className="btn gold wide" disabled={i?.kind === 'note' && !n.trim() && !title.trim()}>{t('Simpan', 'Save')}</button>
       </form>
     </Sheet>
   );
 }
 
-const Fab = ({ onClick }: { onClick: () => void }) => <motion.button className="btn gold fab" whileTap={{ scale: 0.94 }} onClick={onClick}><Plus size={20} /> Simpan</motion.button>;
+const Fab = ({ onClick }: { onClick: () => void }) => <motion.button className="btn gold fab" whileTap={{ scale: 0.94 }} onClick={onClick}><Plus size={20} /> {t('Simpan', 'Save')}</motion.button>;
 
 /** All folders, and a search over everything in them. */
 export function Vault({ add }: { add?: boolean }) {
@@ -208,15 +209,15 @@ export function Vault({ add }: { add?: boolean }) {
   const found = useMemo(() => all.filter((i) => { const t = `${i.title ?? ''} ${i.note ?? ''} ${i.url ?? ''} ${folders[i.folderId]?.name ?? ''}`.toLowerCase(); return words.every((w) => t.includes(w)); }), [all, q]);
   return (
     <div className="screen">
-      <div className="bar"><button className="icon" onClick={close} aria-label="Kembali"><ArrowLeft /></button><div className="grow"><h2>Simpanan</h2><span className="small soft">{all.length} benda</span></div></div>
+      <div className="bar"><button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button><div className="grow"><h2>{t('Simpanan', 'Saved')}</h2><span className="small soft">{amount(all.length, 'benda', 'thing')}</span></div></div>
       <div className="scroll" style={{ paddingBottom: 'calc(var(--bottom) + 104px)' }}>
-        {all.length > 0 && <label className="field row" style={{ marginBottom: 18 }}><Search size={19} /><input placeholder="Cari dalam simpanan" aria-label="Cari dalam simpanan" value={q} onChange={(e) => setQ(e.target.value)} />{q && <button aria-label="Kosongkan" onClick={() => setQ('')}><X size={18} /></button>}</label>}
-        {words.length ? <Items list={found} empty="Tak jumpa apa-apa." /> : (
+        {all.length > 0 && <label className="field row" style={{ marginBottom: 18 }}><Search size={19} /><input placeholder={t('Cari dalam simpanan', 'Search saved things')} aria-label={t('Cari dalam simpanan', 'Search saved things')} value={q} onChange={(e) => setQ(e.target.value)} />{q && <button aria-label={t('Kosongkan', 'Clear')} onClick={() => setQ('')}><X size={18} /></button>}</label>}
+        {words.length ? <Items list={found} empty={t('Tak jumpa apa-apa.', 'Nothing found.')} /> : (
           <>
-            {!all.length && <div className="empty" style={{ paddingTop: 20 }}><h2>Simpan apa-apa je</h2><p>Link resipi, tempat nak pergi, gambar, nota. App susun ikut folder sendiri. Dari app lain pun boleh: tekan Kongsi, pilih Timeless Journey.</p></div>}
+            {!all.length && <div className="empty" style={{ paddingTop: 20 }}><h2>{t('Simpan apa-apa je', 'Save anything')}</h2><p>{t('Link resipi, tempat nak pergi, gambar, nota. App susun ikut folder sendiri. Dari app lain pun boleh: tekan Kongsi, pilih Timeless Journey.', 'Recipe links, places to go, photos, notes. The app sorts them into folders. It works from other apps too: tap Share, then choose Timeless Journey.')}</p></div>}
             <div className="folders">
               {sets.map(({ f, items }) => <FolderCard key={f.id} f={f} items={items} onClick={() => open({ name: 'folder', id: f.id })} />)}
-              <button className="folder none" onClick={() => setMaking(true)}><Plus size={26} /><span>Folder baru</span></button>
+              <button className="folder none" onClick={() => setMaking(true)}><Plus size={26} /><span>{t('Folder baru', 'New folder')}</span></button>
             </div>
           </>
         )}
@@ -242,12 +243,12 @@ export function FolderView({ id }: { id: string }) {
   return (
     <div className="screen">
       <div className="bar">
-        <button className="icon" onClick={close} aria-label="Kembali"><ArrowLeft /></button>
+        <button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button>
         <i className="badge" style={{ background: now.color }}>{now.face}</i>
-        <div className="grow"><h2 className="cut">{now.name}</h2><span className="small soft">{list.length} simpanan</span></div>
+        <div className="grow"><h2 className="cut">{now.name}</h2><span className="small soft">{amount(list.length, 'simpanan', 'thing')}</span></div>
         <button className="icon" onClick={() => setEditing(true)} aria-label="Edit folder"><Pencil size={20} /></button>
       </div>
-      <div className="scroll" style={{ paddingBottom: 'calc(var(--bottom) + 104px)' }}><Items list={list} empty="Folder ni masih kosong." /></div>
+      <div className="scroll" style={{ paddingBottom: 'calc(var(--bottom) + 104px)' }}><Items list={list} empty={t('Folder ni masih kosong.', 'This folder is still empty.')} /></div>
       <Fab onClick={() => setAdding(true)} />
       <AddSheet on={adding} close={() => setAdding(false)} folderId={id} />
       <FolderSheet f={now} on={editing} close={() => setEditing(false)} gone={close} />

@@ -1,3 +1,4 @@
+import { t } from './lang';
 import { QUESTIONS, WAS } from './questions';
 
 export interface Pack {
@@ -20,25 +21,25 @@ function step(n: number) {
 const pack = (id: string, face: string, name: string, color: string, about: string): Pack => ({ id, face, name, color, about, prompts: QUESTIONS[id].trim().split('\n') });
 
 export const PACKS: Pack[] = [
-  pack('hari', '☀️', 'Hari ini', '#ffc24b', 'Cepat, seminit pun jadi'),
-  pack('syukur', '🌼', 'Syukur', '#ffd98a', 'Benda baik yang senang terlepas pandang'),
-  pack('iman', '🤲', 'Iman', '#8fd3b6', 'Antara kau dengan Tuhan'),
-  pack('diri', '🪞', 'Diri', '#c9b6ff', 'Siapa kau, sekarang dan dulu'),
-  pack('hati', '💭', 'Hati', '#8f9bf0', 'Perlahan sekejap, dengar apa yang berat'),
-  pack('kecil', '🌈', 'Benda kecil', '#9fdcf2', 'Bunyi, bau dan rasa setiap hari'),
-  pack('keluarga', '🏡', 'Keluarga', '#ff9a86', 'Untuk orang yang kau sayang'),
-  pack('anak', '🧸', 'Anak', '#ffc3a0', 'Si kecil cepat besar, tulis sekarang'),
-  pack('kawan', '🤝', 'Kawan', '#7cc8e8', 'Geng lama, geng baru'),
-  pack('pasangan', '💞', 'Pasangan', '#ff9dbb', 'Berdua, atau tengah mencari'),
-  pack('sihat', '💪', 'Kesihatan', '#a5d977', 'Badan, tidur dan tenaga'),
-  pack('kerja', '💼', 'Kerja', '#b7c4d6', 'Pejabat, kelas dan cita-cita'),
-  pack('duit', '💸', 'Duit', '#9ad7a0', 'Belanja, simpan dan rezeki'),
-  pack('haiwan', '🐈', 'Haiwan', '#e8c08e', 'Si bulu, si sisik dan si bising'),
-  pack('makan', '🍜', 'Makan', '#ffb067', 'Setiap hidangan ada cerita'),
-  pack('jalan', '🧭', 'Berjalan', '#6fc6c4', 'Kampung, pantai dan jalan jauh'),
-  pack('kenangan', '📼', 'Kenangan', '#d9a0d6', 'Tulis sebelum lupa'),
-  pack('esok', '🌱', 'Esok', '#7bc47f', 'Rancang, angan-angan, azam'),
-  pack('imaginasi', '🪄', 'Imaginasi', '#e58fc0', 'Kalau, macam mana dan apa jadi'),
+  pack('hari', '☀️', t('Hari ini', 'Today'), '#ffc24b', t('Cepat, seminit pun jadi', 'Quick ones, a minute is enough')),
+  pack('syukur', '🌼', t('Syukur', 'Gratitude'), '#ffd98a', t('Benda baik yang senang terlepas pandang', 'Good things that are easy to miss')),
+  pack('iman', '🤲', t('Iman', 'Faith'), '#8fd3b6', t('Antara kau dengan Tuhan', 'Between you and God')),
+  pack('diri', '🪞', t('Diri', 'Self'), '#c9b6ff', t('Siapa kau, sekarang dan dulu', 'Who you are, now and before')),
+  pack('hati', '💭', t('Hati', 'Heart'), '#8f9bf0', t('Perlahan sekejap, dengar apa yang berat', 'Slow down and hear what feels heavy')),
+  pack('kecil', '🌈', t('Benda kecil', 'Small things'), '#9fdcf2', t('Bunyi, bau dan rasa setiap hari', 'Everyday sounds, smells and tastes')),
+  pack('keluarga', '🏡', t('Keluarga', 'Family'), '#ff9a86', t('Untuk orang yang kau sayang', 'For the people you love')),
+  pack('anak', '🧸', t('Anak', 'Children'), '#ffc3a0', t('Si kecil cepat besar, tulis sekarang', 'They grow up fast, so write it now')),
+  pack('kawan', '🤝', t('Kawan', 'Friends'), '#7cc8e8', t('Geng lama, geng baru', 'Old friends and new ones')),
+  pack('pasangan', '💞', t('Pasangan', 'Love'), '#ff9dbb', t('Berdua, atau tengah mencari', 'Together, or still looking')),
+  pack('sihat', '💪', t('Kesihatan', 'Health'), '#a5d977', t('Badan, tidur dan tenaga', 'Body, sleep and energy')),
+  pack('kerja', '💼', t('Kerja', 'Work'), '#b7c4d6', t('Pejabat, kelas dan cita-cita', 'Office, class and ambitions')),
+  pack('duit', '💸', t('Duit', 'Money'), '#9ad7a0', t('Belanja, simpan dan rezeki', 'Spending, saving and blessings')),
+  pack('haiwan', '🐈', t('Haiwan', 'Animals'), '#e8c08e', t('Si bulu, si sisik dan si bising', 'Furry, scaly and noisy ones')),
+  pack('makan', '🍜', t('Makan', 'Food'), '#ffb067', t('Setiap hidangan ada cerita', 'Every dish has a story')),
+  pack('jalan', '🧭', t('Berjalan', 'Travel'), '#6fc6c4', t('Kampung, pantai dan jalan jauh', 'Hometowns, beaches and long roads')),
+  pack('kenangan', '📼', t('Kenangan', 'Memories'), '#d9a0d6', t('Tulis sebelum lupa', 'Write it before you forget')),
+  pack('esok', '🌱', t('Esok', 'Tomorrow'), '#7bc47f', t('Rancang, angan-angan, azam', 'Plans, dreams and resolutions')),
+  pack('imaginasi', '🪄', t('Imaginasi', 'Imagination'), '#e58fc0', t('Kalau, macam mana dan apa jadi', 'What if, how, and what then')),
 ];
 
 export const ALL_PROMPTS = PACKS.flatMap((p) => p.prompts);
@@ -61,9 +62,9 @@ export const unanswered = (turn: number, done: Set<string>, mine: string[] = [],
 };
 
 export const MOODS = [
-  { face: '😞', name: 'Teruk' },
-  { face: '😕', name: 'Kurang' },
-  { face: '😐', name: 'Biasa' },
-  { face: '🙂', name: 'Baik' },
-  { face: '🤩', name: 'Terbaik' },
+  { face: '😞', name: t('Teruk', 'Awful') },
+  { face: '😕', name: t('Kurang', 'Meh') },
+  { face: '😐', name: t('Biasa', 'Okay') },
+  { face: '🙂', name: t('Baik', 'Good') },
+  { face: '🤩', name: t('Terbaik', 'Great') },
 ];

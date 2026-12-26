@@ -1,6 +1,7 @@
 import { artSvg, PATTERNS } from './art';
 import { cover, DISPLAY, fit, loadPhoto, write } from './card';
 import { clock, MONTHS, shortDate, sky, weekday } from './dates';
+import { firstName } from './firsts';
 import { src } from './native';
 import { MOODS } from './prompts';
 import { packUrl } from './stickers';
@@ -344,7 +345,7 @@ async function rightPage(c: Ctx, e: Entry, size: Size, r: () => number) {
   const rest = (await Promise.all(pics.slice(3, 5).map(async (m) => ({ m, img: await load(m) })))).filter((p): p is { m: Media; img: Img } => !!p.img);
   const card = await loadPhoto(packUrl('met/' + pick(CARDS, r())));
   const cut = await loadPhoto(packUrl('met/' + pick(CUTS, r())));
-  const bits = [e.place?.name && `📍 ${e.place.name.split(',')[0]}`, e.songs[0] && `♪ ${e.songs[0].title}`, e.first && `${e.first.face} ${e.first.name}`, e.tags.length > 0 && e.tags.slice(0, 3).map((t) => `#${t}`).join(' ')].filter((x): x is string => !!x).slice(0, 3);
+  const bits = [e.place?.name && `📍 ${e.place.name.split(',')[0]}`, e.songs[0] && `♪ ${e.songs[0].title}`, e.first && `${e.first.face} ${firstName(e.first)}`, e.tags.length > 0 && e.tags.slice(0, 3).map((t) => `#${t}`).join(' ')].filter((x): x is string => !!x).slice(0, 3);
   const row = 25 * u, base = H - 50 - bits.length * row;
   const title = titleOf(e), text = e.text.trim();
   const low = rest.length ? Math.min(H * 0.26, 420) : 0;

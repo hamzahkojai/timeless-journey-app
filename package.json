@@ -1,6 +1,6 @@
 {
   "name": "timeless-journey",
-  "version": "1.16.0",
+  "version": "1.21.0",
   "description": "Jurnal harian dengan gambar, video, suara dan lagu",
   "scripts": {
     "dev": "vite",

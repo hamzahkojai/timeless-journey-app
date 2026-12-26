@@ -1,6 +1,8 @@
 import logo from '../assets/icon.webp';
 import { cover, DISPLAY, fit, GOLD, loadPhoto, SERIF, write } from './card';
 import { clock, length, MONTHS, monthKey, weekday } from './dates';
+import { firstName } from './firsts';
+import { amount, t } from './lang';
 import { native, src } from './native';
 import { deflate, PAGE, Pdf, type Leaf } from './pdf';
 import { titleOf, visuals } from './store';
@@ -103,7 +105,7 @@ export function layOut(c: Ctx, book: { name: string; color: string; photo?: Medi
         const ops: Op[] = m ? [{ t: 'pic', m, x: 0, y: 0, w: W, h: H, shade: 0.42 }] : [];
         ops.push({ t: 'text', b: set(MONTHS[+key.slice(5) - 1], strong, 170, 1.2, W - 120), x: W / 2, y: H / 2 - 170, color: GOLD, align: 'center' });
         ops.push({ t: 'text', b: set(key.slice(0, 4), small, 72), x: W / 2, y: H / 2 + 50, color: '#fff', align: 'center' });
-        ops.push({ t: 'text', b: set(`${mine.length} entri`, small, 34), x: W / 2, y: H / 2 + 170, color: '#ffffffd0', align: 'center' });
+        ops.push({ t: 'text', b: set(amount(mine.length, 'entri', 'entry', 'entries'), small, 34), x: W / 2, y: H / 2 + 170, color: '#ffffffd0', align: 'center' });
         pages.push({ ops, paint: NAVY });
       }
       y = FOOT;
@@ -131,7 +133,7 @@ export function layOut(c: Ctx, book: { name: string; color: string; photo?: Medi
     sheet.ops.push({ t: 'text', b: set(`${weekday(e.at)}, ${clock(e.at)}`, small, 28), x: right, y: y + 53, color: GREY });
     y += 126;
     if (place) put(place, GREY, 14);
-    if (e.first) put(set(`${e.first.face} Kali pertama${titleOf(e) !== e.first.name ? `: ${e.first.name}` : ''}`, small, 29), CLAY, 12);
+    if (e.first) put(set(`${e.first.face} ${t('Kali pertama', 'First time')}${titleOf(e) !== firstName(e.first) ? `: ${firstName(e.first)}` : ''}`, small, 29), CLAY, 12);
     put(title, INK, 16);
     if (e.title?.trim() && e.prompt) put(set(e.prompt, (p) => `italic 450 ${p}px ${SERIF}`, 36, 1.35), GREY, 14);
     if (rows.length) y += 10;
@@ -151,14 +153,14 @@ export function layOut(c: Ctx, book: { name: string; color: string; photo?: Medi
     put(text, INK, 24);
     if (want.songs) {
       for (const s of e.songs) put(set(`♪ ${s.title}${s.artist ? `, ${s.artist}` : ''}`, small, 28), CLAY, 8);
-      for (const m of e.media) if (m.kind === 'audio') put(set(`Rakaman suara, ${length(m.duration)}`, small, 28), GREY, 8);
+      for (const m of e.media) if (m.kind === 'audio') put(set(t(`Rakaman suara, ${length(m.duration)}`, `Voice note, ${length(m.duration)}`), small, 28), GREY, 8);
     }
     for (const l of e.links) put(set(l.title ? `${l.title}: ${l.url}` : l.url, small, 25), GREY, 8);
     if (e.tags.length) put(set(e.tags.map((t) => `#${t}`).join('  '), small, 27), GREY, 8);
   }
 
   // The cover, and a list of months when there are enough to get lost in.
-  const span = months.length > 1 ? `${label(months[0])} hingga ${label(months[months.length - 1])}` : label(months[0]);
+  const span = months.length > 1 ? t(`${label(months[0])} hingga ${label(months[months.length - 1])}`, `${label(months[0])} to ${label(months[months.length - 1])}`) : label(months[0]);
   const front: Op[] = [{ t: 'frame', x: 60, y: 60, w: W - 120, h: H - 120, color: GOLD }];
   const face = book.photo ?? best(entries);
   const name = set(book.name, strong, book.name.length > 40 ? 78 : 112, 1.14, W - 320);
@@ -171,7 +173,7 @@ export function layOut(c: Ctx, book: { name: string; color: string; photo?: Medi
   front.push({ t: 'text', b: set(span, small, 38, 1.3, W - 320), x: W / 2, y: at, color: light ? CLAY : GOLD, align: 'center' });
   if (writer) front.push({ t: 'text', b: set(writer, body, 50, 1.3, W - 320), x: W / 2, y: at + 80, color: soft, align: 'center' });
   const index = Array.from({ length: listed }, (_, i): Sheet => {
-    const ops: Op[] = i ? [] : [{ t: 'text', b: set('Kandungan', strong, 66), x: SIDE, y: 170, color: INK }];
+    const ops: Op[] = i ? [] : [{ t: 'text', b: set(t('Kandungan', 'Contents'), strong, 66), x: SIDE, y: 170, color: INK }];
     months.slice(i * 24, i * 24 + 24).forEach((k, n) => {
       const at = 310 + n * 66;
       ops.push({ t: 'text', b: set(label(k), small, 34), x: SIDE, y: at, color: INK });
@@ -184,7 +186,7 @@ export function layOut(c: Ctx, book: { name: string; color: string; photo?: Medi
   const back: Op[] = [
     { t: 'logo', x: W / 2 - 110, y: H / 2 - 260, size: 220 },
     { t: 'text', b: set('Timeless Journey', (p) => `500 ${p}px ${SERIF}`, 58), x: W / 2, y: H / 2, color: '#fff', align: 'center' },
-    { t: 'text', b: set([`${entries.length} entri`, photos && `${photos} gambar dan video`].filter(Boolean).join(', '), small, 32), x: W / 2, y: H / 2 + 100, color: GOLD, align: 'center' },
+    { t: 'text', b: set([amount(entries.length, 'entri', 'entry', 'entries'), photos && amount(photos, 'gambar dan video', 'photo or video', 'photos and videos')].filter(Boolean).join(', '), small, 32), x: W / 2, y: H / 2 + 100, color: GOLD, align: 'center' },
   ];
   return [{ ops: front, paint: book.color }, ...index, ...pages, { ops: back, paint: NAVY }];
 }
@@ -238,7 +240,7 @@ function drawInk(c: Ctx, s: Sheet, n: number, mark: HTMLImageElement | undefined
   }
 }
 
-const jpeg = (canvas: HTMLCanvasElement) => new Promise<Uint8Array>((done, no) => canvas.toBlob((b) => (b ? void b.arrayBuffer().then((x) => done(new Uint8Array(x)), no) : no(new Error('Gambar tak dapat disediakan.'))), 'image/jpeg', 0.86));
+const jpeg = (canvas: HTMLCanvasElement) => new Promise<Uint8Array>((done, no) => canvas.toBlob((b) => (b ? void b.arrayBuffer().then((x) => done(new Uint8Array(x)), no) : no(new Error(t('Gambar tak dapat disediakan.', 'The picture couldn\'t be prepared.')))), 'image/jpeg', 0.86));
 const base64 = (parts: Uint8Array[]) => new Promise<string>((done, no) => {
   const r = new FileReader();
   r.onload = () => done(String(r.result).split(',')[1] ?? '');

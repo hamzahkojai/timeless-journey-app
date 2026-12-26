@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { t } from './lang';
 import { message, native } from './native';
 import { toast } from './store';
 
@@ -22,7 +23,7 @@ export async function getVoice(paid: boolean) {
   const sub = await native.addListener('progress', (p) => { if (p.task === 'voice') set({ done: p.done }); });
   try {
     await native.getVoiceFile({ paid });
-    toast('Cakap dah sedia. Cubalah.');
+    toast(t('Cakap dah sedia. Cubalah.', 'Talk is ready. Give it a try.'));
   } catch (e) {
     if (message(e) !== 'stopped') toast(message(e));
   } finally {

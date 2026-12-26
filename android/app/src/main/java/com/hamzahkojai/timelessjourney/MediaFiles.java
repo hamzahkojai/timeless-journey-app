@@ -73,7 +73,7 @@ final class MediaFiles {
         if (name == null) name = uri.getLastPathSegment() == null ? "fail" : uri.getLastPathSegment();
         String mime = cr.getType(uri);
         String kind = kindOf(mime, name);
-        if (kind.equals("file")) throw new IOException("Jenis fail ini tak disokong: " + name);
+        if (kind.equals("file")) throw new IOException(Words.t("Jenis fail ini tak disokong: ", "This file type isn't supported: ") + name);
         String ext = BackupZip.ext(name);
         if (ext.isEmpty()) {
             String e = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime);
@@ -82,7 +82,7 @@ final class MediaFiles {
         File target = new File(media, id + ext);
         File tmp = new File(media, id + ext + ".tmp");
         try (InputStream in = openOriginal(uri); OutputStream out = new FileOutputStream(tmp)) {
-            if (in == null) throw new IOException("Fail tak boleh dibuka: " + name);
+            if (in == null) throw new IOException(Words.t("Fail tak boleh dibuka: ", "The file can't be opened: ") + name);
             byte[] buf = new byte[1 << 16];
             long done = 0;
             int n;
@@ -95,7 +95,7 @@ final class MediaFiles {
             tmp.delete();
             throw e instanceof IOException ? (IOException) e : new IOException(e);
         }
-        if (!tmp.renameTo(target)) throw new IOException("Fail tak dapat disimpan: " + name);
+        if (!tmp.renameTo(target)) throw new IOException(Words.t("Fail tak dapat disimpan: ", "The file couldn't be saved: ") + name);
         JSObject r = describe(target, kind, name);
         if (dateTaken > 0) r.put("dateTaken", dateTaken);
         if (modified > 0) r.put("modified", modified);
@@ -246,7 +246,7 @@ final class MediaFiles {
         try (OutputStream out = new FileOutputStream(tmp)) {
             b.compress(Bitmap.CompressFormat.JPEG, 80, out);
         }
-        if (!tmp.renameTo(f)) throw new IOException("Tak dapat simpan gambar kecil");
+        if (!tmp.renameTo(f)) throw new IOException(Words.t("Tak dapat simpan gambar kecil", "Couldn't save the small picture"));
         return f;
     }
 
@@ -271,7 +271,7 @@ final class MediaFiles {
         try {
             m.setDataSource(ctx, uri);
             Bitmap b = m.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 320);
-            if (b == null) throw new IOException("Video tak ada gambar");
+            if (b == null) throw new IOException(Words.t("Video tak ada gambar", "The video has no picture"));
             return b;
         } finally {
             m.release();
@@ -290,7 +290,7 @@ final class MediaFiles {
 
     /** Refuses any name that would leave the folder. */
     static File safe(File dir, String name) {
-        if (name == null || !name.matches("[A-Za-z0-9_-][A-Za-z0-9._-]*")) throw new IllegalArgumentException("Nama fail tak sah");
+        if (name == null || !name.matches("[A-Za-z0-9_-][A-Za-z0-9._-]*")) throw new IllegalArgumentException(Words.t("Nama fail tak sah", "Invalid file name"));
         return new File(dir, name);
     }
 

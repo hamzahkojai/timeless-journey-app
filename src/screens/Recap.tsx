@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardFonts } from '../lib/card';
 import { length, monthKey } from '../lib/dates';
 import { choose, lengthOf, makeFilm, monthName, MOST, shotsOf } from '../lib/film';
+import { amount, t } from '../lib/lang';
 import { native, newId, pathUrl } from '../lib/native';
 import { silence } from '../lib/sound';
 import { outside } from '../lib/start';
@@ -47,7 +48,7 @@ export function Recap({ month }: { month: string }) {
   useLayer(() => setFilm(''), !!film);
 
   const flip = (key: string) => {
-    if (!on.has(key) && on.size >= MOST) return toast(`Paling banyak ${MOST} babak. Buang satu dulu.`);
+    if (!on.has(key) && on.size >= MOST) return toast(t(`Paling banyak ${MOST} babak. Buang satu dulu.`, `${MOST} scenes at most. Remove one first.`));
     setOn((x) => { const n = new Set(x); if (!n.delete(key)) n.add(key); return n; });
   };
   const own = async () => {
@@ -56,7 +57,7 @@ export function Recap({ month }: { month: string }) {
     try {
       const m = tidy(await native.importMedia({ uri: got.uris[0], id: newId() }));
       added.current.push(m.file);
-      const s: Song = { title: m.title || m.name?.replace(/\.\w+$/, '') || 'Lagu sendiri', artist: m.artist, media: m };
+      const s: Song = { title: m.title || m.name?.replace(/\.\w+$/, '') || t('Lagu sendiri', 'My own song'), artist: m.artist, media: m };
       setMine(s);
       setSong(s);
     } catch (e) {
@@ -79,16 +80,16 @@ export function Recap({ month }: { month: string }) {
   };
   const send = async (to: 'share' | 'gallery') => {
     if (to === 'share') return void (await outside(() => native.sendFilm({ path: film, to })));
-    await native.sendFilm({ path: film, to }).then(() => toast('Video dah ada dalam galeri.'), fail);
+    await native.sendFilm({ path: film, to }).then(() => toast(t('Video dah ada dalam galeri.', 'The video is in your gallery.')), fail);
   };
 
   if (film) return (
     <div className="screen">
-      <div className="bar"><button className="icon" onClick={() => setFilm('')} aria-label="Kembali"><ArrowLeft /></button><h2 className="grow cut">{monthName(month)}</h2></div>
+      <div className="bar"><button className="icon" onClick={() => setFilm('')} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button><h2 className="grow cut">{monthName(month)}</h2></div>
       <div className="cardstage"><video src={pathUrl(film)} controls autoPlay playsInline /></div>
       <div className="row" style={{ gap: 10, padding: '8px 18px calc(var(--bottom) + 16px)', flex: 'none' }}>
-        <button className="btn gold grow" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('share')}><Share2 size={19} /> Kongsi</button>
-        <button className="btn" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('gallery')}><Download size={19} /> Simpan</button>
+        <button className="btn gold grow" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('share')}><Share2 size={19} /> {t('Kongsi', 'Share')}</button>
+        <button className="btn" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('gallery')}><Download size={19} /> {t('Simpan', 'Save')}</button>
       </div>
     </div>
   );
@@ -96,18 +97,18 @@ export function Recap({ month }: { month: string }) {
   return (
     <div className="screen">
       <div className="bar">
-        <button className="icon" onClick={close} aria-label="Kembali"><ArrowLeft /></button>
-        <div className="grow"><h2 className="cut">Rekap {monthName(month)}</h2><span className="small soft">{chosen.length} babak, {length(lengthOf(chosen))}</span></div>
+        <button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button>
+        <div className="grow"><h2 className="cut">{t(`Rekap ${monthName(month)}`, `${monthName(month)} recap`)}</h2><span className="small soft">{amount(chosen.length, 'babak', 'scene')}, {length(lengthOf(chosen))}</span></div>
       </div>
       <div className="scroll" style={{ paddingBottom: 16 }}>
-        <h3 style={{ padding: '10px 0' }}>Lagu</h3>
+        <h3 style={{ padding: '10px 0' }}>{t('Lagu', 'Song')}</h3>
         <div className="hscroll" style={{ margin: '0 -18px', padding: '0 18px' }}>
           {mine && tune(mine)}{songs.map(tune)}
-          <button className="chip" onClick={() => void own()}><Plus size={15} /> Dari telefon</button>
-          <button className={'chip' + (!song ? ' on' : '')} aria-pressed={!song} onClick={() => setSong(undefined)}><VolumeX size={15} /> Tanpa lagu</button>
+          <button className="chip" onClick={() => void own()}><Plus size={15} /> {t('Dari telefon', 'From phone')}</button>
+          <button className={'chip' + (!song ? ' on' : '')} aria-pressed={!song} onClick={() => setSong(undefined)}><VolumeX size={15} /> {t('Tanpa lagu', 'No song')}</button>
         </div>
-        <h3 style={{ padding: '20px 0 4px' }}>Babak</h3>
-        <p className="small soft" style={{ paddingBottom: 12 }}>Aku dah pilih sikit dari setiap entri. Tekan untuk tambah atau buang.</p>
+        <h3 style={{ padding: '20px 0 4px' }}>{t('Babak', 'Scenes')}</h3>
+        <p className="small soft" style={{ paddingBottom: 12 }}>{t('Aku dah pilih sikit dari setiap entri. Tekan untuk tambah atau buang.', 'A little from each entry is already picked. Tap to add or remove.')}</p>
         <div className="takes">
           {shots.map((s) => {
             const there = on.has(s.key);
@@ -123,11 +124,11 @@ export function Recap({ month }: { month: string }) {
       <div style={{ flex: 'none', padding: '10px 18px calc(var(--bottom) + 16px)' }}>
         {working ? (
           <div className="card" role="status" style={{ padding: '14px 18px', display: 'grid', gap: 10 }}>
-            <div className="row"><strong className="grow">Tengah siapkan video… {Math.round(part * 100)}%</strong><button className="small" style={{ color: 'var(--danger)', padding: 6 }} onClick={cancel}>Batal</button></div>
+            <div className="row"><strong className="grow">{t('Tengah siapkan video…', 'Making the video…')} {Math.round(part * 100)}%</strong><button className="small" style={{ color: 'var(--danger)', padding: 6 }} onClick={cancel}>{t('Batal', 'Cancel')}</button></div>
             <div className="meter" style={{ margin: 0 }}><i style={{ width: `${part * 100}%` }} /></div>
-            <span className="small soft">Jangan tutup app dulu.</span>
+            <span className="small soft">{t('Jangan tutup app dulu.', 'Keep the app open for now.')}</span>
           </div>
-        ) : <button className="btn gold wide" style={{ minHeight: 56, borderRadius: 28 }} disabled={!chosen.length} onClick={() => void make()}><Clapperboard size={20} /> Buat video</button>}
+        ) : <button className="btn gold wide" style={{ minHeight: 56, borderRadius: 28 }} disabled={!chosen.length} onClick={() => void make()}><Clapperboard size={20} /> {t('Buat video', 'Make a video')}</button>}
       </div>
     </div>
   );

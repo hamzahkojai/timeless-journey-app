@@ -1,13 +1,14 @@
 import { BookOpen, Check, GalleryVertical, Grid3x3, ListTree, Rows3 } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { clock, DAYS, dayKey, longDate, MONTHS, skyCss, weekday } from '../lib/dates';
+import { t } from '../lib/lang';
 import { src } from '../lib/native';
 import { MOODS } from '../lib/prompts';
 import { heading, titleOf, visuals } from '../lib/store';
 import type { Entry, Layout } from '../lib/types';
 import { EntryCard, Pic, Stuck } from './pieces';
 
-export const LAYOUTS: [Layout, string, typeof Rows3][] = [['pages', 'Buku', BookOpen], ['cards', 'Kad', GalleryVertical], ['line', 'Garis masa', ListTree], ['rows', 'Compact', Rows3], ['tiles', 'Petak', Grid3x3]];
+export const LAYOUTS: [Layout, string, typeof Rows3][] = [['pages', t('Buku', 'Book'), BookOpen], ['cards', t('Kad', 'Cards'), GalleryVertical], ['line', t('Garis masa', 'Timeline'), ListTree], ['rows', 'Compact', Rows3], ['tiles', t('Petak', 'Grid'), Grid3x3]];
 
 type Props = { list: Entry[]; open: (e: Entry) => void };
 
@@ -32,7 +33,7 @@ export const EntryRow = memo(({ e, day = true, ticked, onClick }: { e: Entry; da
       {ticked != null && <span className={'tick' + (ticked ? ' on' : '')}>{ticked && <Check size={17} strokeWidth={3} />}</span>}
       <span className="date">{day && <><span>{DAYS[d.getDay()].slice(0, 3)}</span><b>{d.getDate()}</b></>}</span>
       <span className="grow">
-        <strong className="two">{heading(e) || e.songs[0]?.title || e.place?.name?.split(',')[0] || 'Tanpa tajuk'}</strong>
+        <strong className="two">{heading(e) || e.songs[0]?.title || e.place?.name?.split(',')[0] || t('Tanpa tajuk', 'Untitled')}</strong>
         {titleOf(e) && e.text && <span className="lines soft">{e.text}</span>}
         <span className="small soft cut">{clock(e.at)}{e.mood != null && ` ${MOODS[e.mood].face}`}{e.place?.name && `, ${e.place.name.split(',')[0]}`}</span>
         {e.tags.length > 0 && <span className="tags">{e.tags.slice(0, 3).map((t) => <i key={t} style={{ background: tagColor(t) }}>{t}</i>)}</span>}
@@ -59,7 +60,7 @@ const Line = ({ list, open }: Props) => (
             <span className="knot">{e.mood != null ? MOODS[e.mood].face : <i style={{ background: skyCss(e.at) }} />}</span>
             <span className="small soft">{clock(e.at)}{e.place?.name && `, ${e.place.name.split(',')[0]}`}</span>
             <button className="card" onClick={() => open(e)}>
-              <span className="grow"><strong>{heading(e) || 'Tanpa tajuk'}</strong>{titleOf(e) && e.text && <span className="lines soft">{e.text}</span>}{!!e.songs.length && <span className="small soft cut">♪ {e.songs[0].title}</span>}</span>
+              <span className="grow"><strong>{heading(e) || t('Tanpa tajuk', 'Untitled')}</strong>{titleOf(e) && e.text && <span className="lines soft">{e.text}</span>}{!!e.songs.length && <span className="small soft cut">♪ {e.songs[0].title}</span>}</span>
               {pic && <span className="shot"><Pic m={pic} /></span>}
             </button>
           </div>
@@ -134,15 +135,15 @@ export function Pages({ list, open }: Props) {
         <div style={{ width: `calc(100% + ${(list.length - 1) * pitch}px)`, height: '100%', position: 'relative' }}>
           <div className="fan" ref={fan}>
             {list.map((x, i) => Math.abs(i - at) < 5 && (
-              <button key={x.id} data-i={i} className="leaf" aria-label={i === at ? 'Buka entri' : heading(x) || longDate(x.at)} onClick={() => (i === at ? open(x) : go(i))}><Leaf e={x} /></button>
+              <button key={x.id} data-i={i} className="leaf" aria-label={i === at ? t('Buka entri', 'Open entry') : heading(x) || longDate(x.at)} onClick={() => (i === at ? open(x) : go(i))}><Leaf e={x} /></button>
             ))}
           </div>
           {list.map((x, i) => <i key={x.id} className="snap" style={{ left: i * pitch }} />)}
         </div>
       </div>
       <div className="fanfoot">
-        {list.length > 1 && <input type="range" className="seek" min={0} max={list.length - 1} value={at} aria-label="Pilih muka surat" style={{ '--at': `${(at / (list.length - 1)) * 100}%` } as React.CSSProperties} onChange={(x) => box.current?.scrollTo({ left: +x.target.value * pitch })} />}
-        <div className="row small soft"><span className="grow">{longDate(e.at)}</span><span>Muka {at + 1} daripada {list.length}</span></div>
+        {list.length > 1 && <input type="range" className="seek" min={0} max={list.length - 1} value={at} aria-label={t('Pilih muka surat', 'Choose a page')} style={{ '--at': `${(at / (list.length - 1)) * 100}%` } as React.CSSProperties} onChange={(x) => box.current?.scrollTo({ left: +x.target.value * pitch })} />}
+        <div className="row small soft"><span className="grow">{longDate(e.at)}</span><span>{t(`Muka ${at + 1} daripada ${list.length}`, `Page ${at + 1} of ${list.length}`)}</span></div>
       </div>
     </div>
   );

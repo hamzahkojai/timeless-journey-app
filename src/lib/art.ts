@@ -1,3 +1,4 @@
+import { lang, t } from './lang';
 /** Stickers drawn for this app. Each is drawn on a 100 × 100 board and gets a white die-cut edge. */
 const G = '#f2c979', C = '#d9775a', B = '#4c80c4', N = '#1f3a56', W = '#fff8ea', L = '#5f9a6b', P = '#e58fa8';
 
@@ -36,8 +37,12 @@ Object.assign(ART, {
 });
 
 /** Words on a badge, for the days a picture is not enough. */
-export const WORDS = ['Alhamdulillah', 'Syukur', 'Rindu', 'Sayang', 'Best gila', 'Cuti-cuti', 'OTW', 'Hari jadi', 'Keluarga', 'Lepak', 'Sedapnya', 'Penat', 'Kerja', 'Terbaik', 'Detik ni', 'Semangat'];
-WORDS.forEach((word, i) => {
+const WORDS_MS = ['Alhamdulillah', 'Syukur', 'Rindu', 'Sayang', 'Best gila', 'Cuti-cuti', 'OTW', 'Hari jadi', 'Keluarga', 'Lepak', 'Sedapnya', 'Penat', 'Kerja', 'Terbaik', 'Detik ni', 'Semangat'];
+const WORDS_EN = ['Alhamdulillah', 'Grateful', 'Miss you', 'Love', 'So good', 'Holiday', 'OTW', 'Birthday', 'Family', 'Chilling', 'Delicious', 'Tired', 'Work', 'The best', 'This moment', 'Let\'s go'];
+export const WORDS = lang() === 'en' ? WORDS_EN : WORDS_MS;
+// A page keeps its sticker in the language it was made in, so both sets are always here.
+new Set([...WORDS_MS, ...WORDS_EN]).forEach((word) => {
+  const i = (WORDS_MS.includes(word) ? WORDS_MS : WORDS_EN).indexOf(word);
   const [bg, ink] = [[C, W], [N, G], [G, N], [P, N], [L, W], [B, W]][i % 6];
   const w = 92, size = word.length > 9 ? 10.5 : Math.min(23, 120 / word.length);
   const shape = [
@@ -66,19 +71,19 @@ export const COLORS = ['#b9583f', '#2c5c93', '#1f3a56', '#2f6f6a', '#6a4c93', '#
 const foil = `fill="none" stroke="#f2c979" stroke-width="1.300" stroke-linecap="round"`;
 const many = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join('');
 export const PATTERNS: Record<string, { name: string; svg: string }> = {
-  plain: { name: 'Kosong', svg: '' },
+  plain: { name: t('Kosong', 'Plain'), svg: '' },
   compass: {
-    name: 'Kompas',
+    name: t('Kompas', 'Compass'),
     svg: `<g ${foil}><circle cx="78" cy="76" r="40"/><circle cx="78" cy="76" r="35"/>${many(24, (i) => `<path d="M78 41v${i % 6 ? 4 : 9}" transform="rotate(${i * 15} 78 76)"/>`)}<path d="M98 48 84 82 58 104 72 70Z"/><path d="m72 70 12 12"/><path d="M14 8h126v184H14Z"/></g>`,
   },
-  waves: { name: 'Ombak', svg: `<g ${foil}>${many(15, (i) => `<path d="M0 ${64 + i * 10}q18.500-13 37 0t37 0 37 0 37 0"/>`)}<circle cx="104" cy="34" r="15"/></g>` },
+  waves: { name: t('Ombak', 'Waves'), svg: `<g ${foil}>${many(15, (i) => `<path d="M0 ${64 + i * 10}q18.500-13 37 0t37 0 37 0 37 0"/>`)}<circle cx="104" cy="34" r="15"/></g>` },
   stars: {
-    name: 'Bintang',
+    name: t('Bintang', 'Stars'),
     svg: `<g ${foil}>${many(34, (i) => {
       const [x, y, r] = [16 + ((i * 53) % 122), 10 + ((i * 37) % 182), 1.5 + ((i * 7) % 4)];
       return `<path d="M${x} ${y - r}v${2 * r}M${x - r} ${y}h${2 * r}"/>`;
     })}<path d="M88 62a25 25 0 1 0 17 42 21 21 0 0 1-17-42Z"/></g>`,
   },
-  arches: { name: 'Gerbang', svg: `<g ${foil}>${many(6, (i) => `<path d="M${26 + i * 8} 192V${92}a${52 - i * 8} ${62 - i * 8} 0 0 1 ${104 - i * 16} 0V192"/>`)}</g>` },
-  grid: { name: 'Anyaman', svg: `<g ${foil}>${many(9, (i) => many(12, (k) => `<path d="${(i + k) % 2 ? `M${14 + i * 15} ${10 + k * 16}h11M${14 + i * 15} ${15 + k * 16}h11` : `M${17 + i * 15} ${7 + k * 16}v11M${22 + i * 15} ${7 + k * 16}v11`}"/>`))}</g>` },
+  arches: { name: t('Gerbang', 'Arches'), svg: `<g ${foil}>${many(6, (i) => `<path d="M${26 + i * 8} 192V${92}a${52 - i * 8} ${62 - i * 8} 0 0 1 ${104 - i * 16} 0V192"/>`)}</g>` },
+  grid: { name: t('Anyaman', 'Weave'), svg: `<g ${foil}>${many(9, (i) => many(12, (k) => `<path d="${(i + k) % 2 ? `M${14 + i * 15} ${10 + k * 16}h11M${14 + i * 15} ${15 + k * 16}h11` : `M${17 + i * 15} ${7 + k * 16}v11M${22 + i * 15} ${7 + k * 16}v11`}"/>`))}</g>` },
 };

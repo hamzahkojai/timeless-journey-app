@@ -1,8 +1,10 @@
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { landing, turned } from '../lib/bend';
+import { landing, pageWidth, shape, turned } from '../lib/bend';
 import { Binder, SPARE } from '../lib/binder';
 import { longDate } from '../lib/dates';
+import { flight, within } from '../lib/flight';
+import { t } from '../lib/lang';
 import { drawCover, drawPage, type Side } from '../lib/leafart';
 import type { Book, Entry } from '../lib/types';
 import { useLayer } from './kit';
@@ -19,12 +21,12 @@ export function Book3D(p: Props) {
     <div className="fanfoot">
       <div className="row" style={{ gap: 14 }}>
         <input
-          type="range" className="seek grow" min={-1} max={p.list.length - 1} value={at} aria-label="Pilih muka surat" style={{ '--at': `${((at + 1) / p.list.length) * 100}%` } as CSSProperties}
+          type="range" className="seek grow" min={-1} max={p.list.length - 1} value={at} aria-label={t('Pilih muka surat', 'Choose a page')} style={{ '--at': `${((at + 1) / p.list.length) * 100}%` } as CSSProperties}
           onChange={(x) => seek(+x.target.value, true)} onPointerUp={() => seek(at, false)} onPointerCancel={() => seek(at, false)} onTouchEnd={() => seek(at, false)} onKeyUp={() => seek(at, false)} onBlur={() => seek(at, false)}
         />
-        <button className="icon filled" onClick={() => setBig(!big)} aria-label={big ? 'Kecilkan buku' : 'Buka buku penuh skrin'}>{big ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>
+        <button className="icon filled" onClick={() => setBig(!big)} aria-label={big ? t('Kecilkan buku', 'Make the book smaller') : t('Buka buku penuh skrin', 'Open the book full screen')}>{big ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>
       </div>
-      <div className="row small soft"><span className="grow cut">{at < 0 ? p.book.name : e && longDate(e.at)}</span><span>{at < 0 ? 'Tap untuk buka' : `Muka ${at + 1} daripada ${p.list.length}`}</span></div>
+      <div className="row small soft"><span className="grow cut">{at < 0 ? p.book.name : e && longDate(e.at)}</span><span>{at < 0 ? t('Tap untuk buka', 'Tap to open') : t(`Muka ${at + 1} daripada ${p.list.length}`, `Page ${at + 1} of ${p.list.length}`)}</span></div>
     </div>
   );
   return <div className={big ? 'binder big' : 'binder'}><Spread key={String(big)} {...p} start={big || at >= 0 ? at : undefined} setAt={setAt} foot={foot} /></div>;
@@ -41,17 +43,29 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    let m: Motor;
+    let m: Motor | undefined;
     const el = canvas.current!;
-    try { m = new Motor(el, latest, start ?? -1); } catch (e) { console.warn(e); fail(); return; }
-    motor.current = m;
-    // The book lies there closed for a moment, then opens by itself.
-    const t = start == null ? setTimeout(() => m.go(0), 420) : 0;
-    const lost = (x: Event) => { x.preventDefault(); m.free(); };
+    const from = flight(), fresh = start == null && !round;
+    let gone = false;
+    const begin = () => {
+      try { m = new Motor(el, latest, motor.current?.goal ?? start ?? -1); } catch (e) { console.warn(e); from?.show(); fail(); return; }
+      const own = motor.current = m;
+      if (!fresh) { el.style.opacity = '1'; return; }
+      // The book shows itself once it is drawn, exactly where the one from the shelf landed, and opens.
+      void Promise.all([from?.landed, within(own.ready, 1600)]).then(() => {
+        if (gone) return;
+        el.style.opacity = '1';
+        requestAnimationFrame(() => requestAnimationFrame(() => { from?.show(); setTimeout(() => { if (!gone && own.now < 0 && own.goal < 0) own.go(0, 0, true); }, 90); }));
+      });
+    };
+    // Setting up takes a moment, so the flight gets going first.
+    const wait = fresh && from ? setTimeout(begin, 60) : 0;
+    if (!wait) begin();
+    const lost = (x: Event) => { x.preventDefault(); m?.free(); };
     const again = () => setRound((n) => n + 1);
     el.addEventListener('webglcontextlost', lost);
     el.addEventListener('webglcontextrestored', again);
-    return () => { clearTimeout(t); el.removeEventListener('webglcontextlost', lost); el.removeEventListener('webglcontextrestored', again); m.free(); };
+    return () => { gone = true; clearTimeout(wait); if (fresh) from?.show(); el.removeEventListener('webglcontextlost', lost); el.removeEventListener('webglcontextrestored', again); m?.free(); };
   }, [round]);
 
   const ids = list.map((e) => e.id).join();
@@ -71,7 +85,7 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
   return (
     <>
       <canvas
-        ref={canvas} key={round} role="img" aria-label="Buku. Leret untuk selak, tap untuk buka entri."
+        ref={canvas} key={round} role="img" aria-label={t('Buku. Leret untuk selak, tap untuk buka entri.', 'Book. Swipe to turn the page, tap to open an entry.')}
         onPointerDown={(e) => {
           const m = motor.current;
           if (!m || drag.current) return;
@@ -132,6 +146,10 @@ class Motor {
   private dead = false;
   private look: ResizeObserver;
   private told = NaN;
+  private slow = false;
+  private tell!: () => void;
+  /** The cover and the first two pages are drawn. */
+  ready = new Promise<void>((ok) => { this.tell = ok; });
 
   constructor(private canvas: HTMLCanvasElement, private data: Latest, start: number) {
     this.now = this.goal = start;
@@ -149,9 +167,7 @@ class Motor {
     const dots = Math.min(devicePixelRatio || 1, 3);
     this.canvas.width = Math.round(w * dots);
     this.canvas.height = Math.round(h * dots);
-    // Pages take the shape of the room there is, within reason.
-    const tall = Math.min(1.85, Math.max(1.22, h / (w / 2.27) - 0.2));
-    const page = Math.min(w / 2.27, h / (tall + 0.2));
+    const tall = shape(w, h), page = pageWidth(w, h, tall).open;
     if (!this.binder || Math.abs(tall - this.size.h / 1000) > 0.04) {
       this.size = { h: Math.round(tall * 1000), px: Math.min(1000, Math.max(480, Math.round(page * dots * 1.1))), unit: 1000 / page };
       if (this.binder) this.binder.shape(tall);
@@ -160,8 +176,9 @@ class Motor {
     return true;
   }
 
-  go(to: number, speed = this.speed) {
+  go(to: number, speed = this.speed, slow = false) {
     this.held = this.seeking = false;
+    this.slow = slow;
     this.goal = Math.max(-1, Math.min(this.last, to));
     if (this.goal !== this.now) this.way = Math.sign(this.goal - this.now);
     this.speed = Math.max(-9, Math.min(9, speed));
@@ -200,10 +217,10 @@ class Motor {
     this.time = t;
     if (!this.held) {
       // A spring without a bounce, like paper that falls into place.
-      const far = Math.abs(this.goal - this.now), k = this.seeking ? 90 : far > 1.2 ? 26 : 42;
+      const far = Math.abs(this.goal - this.now), k = this.slow ? 19 : this.seeking ? 90 : far > 1.2 ? 26 : 42;
       this.speed += (k * (this.goal - this.now) - 2 * Math.sqrt(k) * this.speed) * dt;
       this.now += this.speed * dt;
-      if (far < 0.0015 && Math.abs(this.speed) < 0.02) { this.now = this.goal; this.speed = 0; }
+      if (far < 0.0015 && Math.abs(this.speed) < 0.02) { this.now = this.goal; this.speed = 0; this.slow = false; }
     }
     const fan = this.seeking ? 4.2 : !this.held && Math.abs(this.goal - this.now) > 1.2 ? 2.4 : 1;
     const calm = 1 - Math.exp(-dt * 7);
@@ -246,6 +263,7 @@ class Motor {
         if (e) want.push([this.key(j, side), () => drawPage(e, side, this.size, j)]);
       }
     }
+    if (['cover', this.key(1, 'right'), this.key(0, 'left')].every((k) => this.binder.has(k))) this.tell();
     const next = want.find(([k]) => !this.binder.has(k));
     const keep = new Set(want.map(([k]) => k));
     const extra = this.binder.keys().filter((k) => !keep.has(k)).sort((a, b) => Math.abs(parseInt(b) - near) - Math.abs(parseInt(a) - near));

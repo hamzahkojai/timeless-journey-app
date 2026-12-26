@@ -1,3 +1,4 @@
+import { t } from './lang';
 import { src } from './native';
 import type { Settings } from './types';
 
@@ -10,12 +11,12 @@ export interface Palette {
 }
 
 export const PALETTES: Palette[] = [
-  { id: 'laut', name: 'Laut', dark: ['#15263a', '#101e2e', '#1d334b', '#274260', '#f2c979'], light: ['#f4ede0', '#e9dfcc', '#fffaf0', '#efe4cf', '#96651a'] },
-  { id: 'hutan', name: 'Hutan', dark: ['#13261f', '#0d1c17', '#1b3529', '#264739', '#a4dfb4'], light: ['#edf3ea', '#dde8d9', '#fbfdf8', '#dfeada', '#2c6e45'] },
-  { id: 'kopi', name: 'Kopi', dark: ['#2a2018', '#1f1711', '#3a2d22', '#4c3c2e', '#ecbf90'], light: ['#f6ece0', '#eaddcb', '#fffaf3', '#efe0cc', '#87521f'] },
-  { id: 'senja', name: 'Senja', dark: ['#2a1b38', '#1f132b', '#3a274c', '#4d3662', '#ffb59a'], light: ['#f6eef7', '#eadeee', '#fffbff', '#ecdff1', '#8a3f86'] },
-  { id: 'ros', name: 'Ros', dark: ['#331c26', '#26131b', '#472936', '#5c3947', '#ffb3c0'], light: ['#fbefef', '#f2dfe0', '#fffafa', '#f6e2e3', '#a63a52'] },
-  { id: 'arang', name: 'Arang', dark: ['#0c0d10', '#060709', '#191b20', '#272a31', '#ece6d8'], light: ['#f3f3f1', '#e6e6e3', '#ffffff', '#e8e8e5', '#4a4943'] },
+  { id: 'laut', name: t('Laut', 'Ocean'), dark: ['#15263a', '#101e2e', '#1d334b', '#274260', '#f2c979'], light: ['#f4ede0', '#e9dfcc', '#fffaf0', '#efe4cf', '#96651a'] },
+  { id: 'hutan', name: t('Hutan', 'Forest'), dark: ['#13261f', '#0d1c17', '#1b3529', '#264739', '#a4dfb4'], light: ['#edf3ea', '#dde8d9', '#fbfdf8', '#dfeada', '#2c6e45'] },
+  { id: 'kopi', name: t('Kopi', 'Coffee'), dark: ['#2a2018', '#1f1711', '#3a2d22', '#4c3c2e', '#ecbf90'], light: ['#f6ece0', '#eaddcb', '#fffaf3', '#efe0cc', '#87521f'] },
+  { id: 'senja', name: t('Senja', 'Sunset'), dark: ['#2a1b38', '#1f132b', '#3a274c', '#4d3662', '#ffb59a'], light: ['#f6eef7', '#eadeee', '#fffbff', '#ecdff1', '#8a3f86'] },
+  { id: 'ros', name: t('Ros', 'Rose'), dark: ['#331c26', '#26131b', '#472936', '#5c3947', '#ffb3c0'], light: ['#fbefef', '#f2dfe0', '#fffafa', '#f6e2e3', '#a63a52'] },
+  { id: 'arang', name: t('Arang', 'Charcoal'), dark: ['#0c0d10', '#060709', '#191b20', '#272a31', '#ece6d8'], light: ['#f3f3f1', '#e6e6e3', '#ffffff', '#e8e8e5', '#4a4943'] },
 ];
 export const paletteOf = (id?: string) => PALETTES.find((p) => p.id === id) ?? PALETTES[0];
 

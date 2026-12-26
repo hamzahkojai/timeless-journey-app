@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { longDate } from '../lib/dates';
+import { t } from '../lib/lang';
 import { src } from '../lib/native';
 import { close, heading, useApp, visuals } from '../lib/store';
 
@@ -45,7 +46,7 @@ export function Story({ ids, title }: { ids: string[]; title: string }) {
         </motion.div>
       </AnimatePresence>
       <div className="bars">{shots.slice(0, 60).map((_, k) => <i key={k}>{k <= i && <motion.b initial={{ width: k === i ? '0%' : '100%' }} animate={{ width: '100%' }} transition={{ duration: k === i ? STAY / 1000 : 0, ease: 'linear' }} />}</i>)}</div>
-      <button className="icon" onClick={close} aria-label="Tutup" style={{ position: 'absolute', zIndex: 5, right: 8, top: 'calc(var(--top) + 20px)' }}><X /></button>
+      <button className="icon" onClick={close} aria-label={t('Tutup', 'Close')} style={{ position: 'absolute', zIndex: 5, right: 8, top: 'calc(var(--top) + 20px)' }}><X /></button>
     </div>
   );
 }

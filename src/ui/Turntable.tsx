@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { t } from '../lib/lang';
 import type { Song } from '../lib/types';
 import { Arm, Art, artOf } from './Song';
 
@@ -27,7 +28,7 @@ export function Turntable({ song, on, from, onTap }: { song: Song; on: boolean; 
         animate={{ x: [from.x, from.x, 0], y: [from.y, from.y - 70, 0], scale: [from.scale, from.scale * 1.12, 1], rotateY: [82, 64, 0] }}
         transition={{ duration: 0.72, times: [0, 0.3, 1], ease: ['easeOut', [0.3, 0.9, 0.3, 1]] }}
       >
-        <button className="jacket" onClick={onTap} aria-label={`Simpan balik ${song.title}`}><Art url={art} /></button>
+        <button className="jacket" onClick={onTap} aria-label={t(`Simpan balik ${song.title}`, `Put ${song.title} back`)}><Art url={art} /></button>
       </motion.div>
     </motion.div>
   );

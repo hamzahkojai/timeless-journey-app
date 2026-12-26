@@ -1,6 +1,7 @@
 import { ArrowLeft, ImagePlus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { bringIn } from '../lib/add';
+import { t } from '../lib/lang';
 import { PALETTES, paletteOf } from '../lib/look';
 import { pickFromGallery } from '../lib/start';
 import { close, dropFiles, fail, saveSettings, toast, useApp } from '../lib/store';
@@ -17,7 +18,7 @@ export function Look() {
     if (!m) return;
     if (m.kind !== 'image') {
       void dropFiles([m.file]).catch(() => {});
-      return toast('Pilih gambar, bukan video.');
+      return toast(t('Pilih gambar, bukan video.', 'Choose a photo, not a video.'));
     }
     const old = s.wall?.photo.file;
     await saveSettings({ wall: { photo: m, blur } });
@@ -33,10 +34,10 @@ export function Look() {
   );
   return (
     <div className="screen">
-      <div className="bar"><button className="icon" onClick={close} aria-label="Kembali"><ArrowLeft /></button><h2>Tema dan latar</h2></div>
+      <div className="bar"><button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button><h2>{t('Tema dan latar', 'Theme and background')}</h2></div>
       <div className="scroll" style={{ display: 'grid', alignContent: 'start', gridTemplateColumns: 'minmax(0, 1fr)', gap: 26 }}>
         <section>
-          <h3 style={{ padding: '10px 0 12px' }}>Warna</h3>
+          <h3 style={{ padding: '10px 0 12px' }}>{t('Warna', 'Colour')}</h3>
           <div className="palettes">
             {PALETTES.map((p) => {
               const [bg, , card, raise, gold] = p[light ? 'light' : 'dark'];
@@ -50,22 +51,22 @@ export function Look() {
           </div>
         </section>
         <section>
-          <h3 style={{ paddingBottom: 12 }}>Gambar latar</h3>
+          <h3 style={{ paddingBottom: 12 }}>{t('Gambar latar', 'Background photo')}</h3>
           <div className="card" style={{ padding: 16, display: 'grid', gap: 14 }}>
-            <p className="small soft">Gambar kau sendiri di belakang semua muka surat, dikaburkan. App akan melaraskan warnanya supaya tulisan senang dibaca.</p>
-            <button className="btn gold wide" onClick={() => choose().catch(fail)}><ImagePlus size={19} /> {s.wall ? 'Tukar gambar' : 'Pilih gambar'}</button>
+            <p className="small soft">{t('Gambar kau sendiri di belakang semua muka surat, dikaburkan. App akan melaraskan warnanya supaya tulisan senang dibaca.', 'Your own photo behind every page, blurred. The app adjusts its colours so text stays easy to read.')}</p>
+            <button className="btn gold wide" onClick={() => choose().catch(fail)}><ImagePlus size={19} /> {s.wall ? t('Tukar gambar', 'Change photo') : t('Pilih gambar', 'Choose a photo')}</button>
             {s.wall && (
               <>
-                <label><span className="small">Kabur</span>
+                <label><span className="small">{t('Kabur', 'Blur')}</span>
                   <input type="range" className="seek" min={0} max={1} step={0.05} value={blur} style={{ '--at': `${blur * 100}%` } as React.CSSProperties} onChange={(e) => setBlur(+e.target.value)} onPointerUp={(e) => put({ wall: { ...s.wall!, blur: +e.currentTarget.value } })} />
                 </label>
-                <button className="btn wide" onClick={() => clear().catch(fail)}><Trash2 size={18} /> Buang gambar latar</button>
+                <button className="btn wide" onClick={() => clear().catch(fail)}><Trash2 size={18} /> {t('Buang gambar latar', 'Remove background photo')}</button>
               </>
             )}
           </div>
         </section>
-        <section><h3 style={{ paddingBottom: 12 }}>Siang atau malam</h3>{chips('theme', [['dark', 'Malam'], ['light', 'Siang'], ['auto', 'Ikut telefon']])}</section>
-        <section><h3 style={{ paddingBottom: 12 }}>Tulisan</h3>{chips('font', [['sans', 'Kemas'], ['serif', 'Buku'], ['hand', 'Tangan']])}</section>
+        <section><h3 style={{ paddingBottom: 12 }}>{t('Siang atau malam', 'Light or dark')}</h3>{chips('theme', [['dark', t('Malam', 'Dark')], ['light', t('Siang', 'Light')], ['auto', t('Ikut telefon', 'Same as phone')]])}</section>
+        <section><h3 style={{ paddingBottom: 12 }}>{t('Tulisan', 'Font')}</h3>{chips('font', [['sans', t('Kemas', 'Clean')], ['serif', t('Buku', 'Book')], ['hand', t('Tangan', 'Handwritten')]])}</section>
       </div>
     </div>
   );

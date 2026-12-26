@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { angle, landing, reach, turned } from '../src/lib/bend';
+import { angle, closedBox, landing, reach, turned } from '../src/lib/bend';
 
 test('a leaf lies flat on either side of its page', () => {
   expect(turned(3, 2)).toBe(0);
@@ -33,4 +33,14 @@ test('letting go', () => {
   expect(landing(2, 2.9, 12, 9)).toBeGreaterThan(3);
   expect(landing(0, -0.4, -2, 9)).toBe(-1);
   expect(landing(9, 9, 3, 9)).toBe(9);
+});
+
+test('the closed book lies inside its canvas, on phones of any shape', () => {
+  for (const [w, h] of [[360, 330], [390, 500], [412, 620], [844, 320]]) {
+    const b = closedBox(w, h);
+    expect(b.x).toBeGreaterThan(0);
+    expect(b.y).toBeGreaterThan(0);
+    expect(b.x + b.w).toBeLessThan(w);
+    expect(b.y + b.h).toBeLessThan(h);
+  }
 });

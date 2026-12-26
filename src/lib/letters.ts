@@ -1,4 +1,5 @@
 import { dayKey, longDate } from './dates';
+import { amount, t } from './lang';
 import { native, newId } from './native';
 import { blankEntry, dropFiles, live, saveEntry, useApp } from './store';
 import type { Entry, Kid, Letter } from './types';
@@ -26,13 +27,14 @@ export function birthdayAt(k: Kid, age: number, now = Date.now()) {
 }
 export function wait(day: string, now = Date.now()) {
   const n = daysTo(day, now);
-  if (n <= 0) return 'Dah sampai';
-  if (n === 1) return 'Esok';
-  if (n < 60) return `${n} hari lagi`;
+  if (n <= 0) return t('Dah sampai', 'Arrived');
+  if (n === 1) return t('Esok', 'Tomorrow');
+  if (n < 60) return t(`${n} hari lagi`, `In ${n} days`);
   const a = new Date(now), b = new Date(dayTime(day));
   const months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0);
   const years = Math.floor(months / 12), rest = months % 12;
-  return `${[years && `${years} tahun`, rest && years < 5 && `${rest} bulan`].filter(Boolean).join(' ')} lagi`;
+  const long = [years && amount(years, 'tahun', 'year'), rest && years < 5 && amount(rest, 'bulan', 'month')].filter(Boolean).join(' ');
+  return t(`${long} lagi`, `In ${long}`);
 }
 
 export type State = 'draft' | 'locked' | 'here' | 'read';
@@ -46,7 +48,7 @@ export const sorted = (letters: Record<string, Letter>, now = Date.now()) =>
   });
 export const blank = (l: Letter) => !l.text.trim() && !l.media.length;
 export const newLetter = (): Letter => ({ id: newId(), to: '', text: '', media: [], day: after(12), createdAt: Date.now(), updatedAt: Date.now() });
-export const toWhom = (l: Letter) => l.to.trim() || 'aku';
+export const toWhom = (l: Letter) => l.to.trim() || t('aku', 'me');
 
 export async function saveLetter(l: Letter) {
   const old = get().letters[l.id];
@@ -67,7 +69,7 @@ export async function dropLetter(id: string) {
 /** Gives the phone the days on which to say that a letter is here. `ask` may bring up the question about notifications. */
 export async function tellPhone(ask = false) {
   const list = Object.values(get().letters).filter((l) => l.sealedAt && !l.openedAt)
-    .map((l) => ({ id: l.id, day: l.day, title: `Surat untuk ${toWhom(l)} dah sampai`, text: `Ditulis pada ${longDate(l.sealedAt!)}. Tekan untuk buka.` }));
+    .map((l) => ({ id: l.id, day: l.day, title: t(`Surat untuk ${toWhom(l)} dah sampai`, `Your letter to ${toWhom(l)} has arrived`), text: t(`Ditulis pada ${longDate(l.sealedAt!)}. Tekan untuk buka.`, `Written on ${longDate(l.sealedAt!)}. Tap to open.`) }));
   return native.setLetters({ list, ask });
 }
 export async function seal(l: Letter) {
@@ -76,7 +78,7 @@ export async function seal(l: Letter) {
 }
 /** Puts an opened letter in the journal, on the day it was written. */
 export async function keepAsEntry(l: Letter): Promise<Entry> {
-  const e: Entry = { ...blankEntry(undefined, l.sealedAt ?? l.createdAt), title: `Surat untuk ${toWhom(l)}`, text: l.text, media: l.media };
+  const e: Entry = { ...blankEntry(undefined, l.sealedAt ?? l.createdAt), title: t(`Surat untuk ${toWhom(l)}`, `Letter to ${toWhom(l)}`), text: l.text, media: l.media };
   await saveEntry(e);
   await saveLetter({ ...l, entryId: e.id });
   return e;

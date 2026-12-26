@@ -49,11 +49,11 @@ final class WebPage {
             }
             if (code != 200) {
                 c.disconnect();
-                throw new IOException("Laman menjawab " + code);
+                throw new IOException(Words.t("Laman menjawab ", "The site answered ") + code);
             }
             return new WebPage(at.toString(), c);
         }
-        throw new IOException("Link ni berpusing-pusing.");
+        throw new IOException(Words.t("Link ni berpusing-pusing.", "This link goes round in circles."));
     }
 
     /** Android blocks plain http, and nearly every site answers on https too. */
@@ -61,7 +61,7 @@ final class WebPage {
         String low = address.toLowerCase(Locale.ROOT);
         if (low.startsWith("https://")) return address;
         if (low.startsWith("http://")) return "https://" + address.substring(7);
-        throw new IOException("Bukan alamat web.");
+        throw new IOException(Words.t("Bukan alamat web.", "That's not a web address."));
     }
 
     String text() throws IOException {
@@ -97,7 +97,7 @@ final class WebPage {
             int n;
             while ((n = in.read(buf)) > 0) {
                 done += n;
-                if (done > PICTURE) throw new IOException("Gambar terlalu besar.");
+                if (done > PICTURE) throw new IOException(Words.t("Gambar terlalu besar.", "The picture is too big."));
                 out.write(buf, 0, n);
             }
         }

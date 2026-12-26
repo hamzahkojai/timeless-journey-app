@@ -2,7 +2,12 @@ import { App as Phone } from '@capacitor/app';
 import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { BookMarked, CalendarDays, FolderHeart, Camera, Images, Map as MapIcon, Mic, PenLine, Video } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { closedBox } from './lib/bend';
+import { arrive, flight, takeOff, within } from './lib/flight';
+import openingFilm from './assets/opening.mp4';
+import { lang, t, type Lang } from './lib/lang';
+import { changeLang, LANGS, relanged } from './lib/relang';
 import { dress } from './lib/look';
 import { native, onPhone } from './lib/native';
 import { away, begin, openSnap, openWith, runLaunch, useGallery, type Way } from './lib/start';
@@ -48,23 +53,46 @@ const enter = (s: Screen) =>
   s.name === 'editor' ? { y: '100%' } : s.name === 'entry' && tapped ? { clipPath: tapped, opacity: 0.4, scale: 0.96 } : s.name === 'story' ? { clipPath: `circle(0% at 88% 6%)` } : { x: '100%' };
 
 const ease = [0.2, 0.8, 0.2, 1] as const;
-const TABS: [Tab, string, typeof Images][] = [['shelf', 'Rak', BookMarked], ['calendar', 'Kalendar', CalendarDays], ['media', 'Media', Images], ['map', 'Peta', MapIcon]];
+const TABS: [Tab, string, typeof Images][] = [['shelf', t('Rak', 'Shelf'), BookMarked], ['calendar', t('Kalendar', 'Calendar'), CalendarDays], ['media', 'Media', Images], ['map', t('Peta', 'Map'), MapIcon]];
 const WAYS: [Way, string, string, typeof Images, string][] = [
-  ['write', 'Tulis', 'Mula dengan muka surat kosong', PenLine, '#f2c979'], ['gallery', 'Dari galeri', 'Tarikh dan lokasi ikut gambar', Images, '#8fb8ea'],
-  ['image', 'Ambil gambar', 'Buka kamera telefon', Camera, '#9fd0a5'], ['video', 'Rakam video', 'Panjang mana pun', Video, '#ef9d83'], ['voice', 'Rakam suara', 'Cakap, tak payah taip', Mic, '#c3a7e8'],
+  ['write', t('Tulis', 'Write'), t('Mula dengan muka surat kosong', 'Start with a blank page'), PenLine, '#f2c979'], ['gallery', t('Dari galeri', 'From gallery'), t('Tarikh dan lokasi ikut gambar', 'Date and place come from the photo'), Images, '#8fb8ea'],
+  ['image', t('Ambil gambar', 'Take a photo'), t('Buka kamera telefon', 'Open the phone\'s camera'), Camera, '#9fd0a5'], ['video', t('Rakam video', 'Record a video'), t('Panjang mana pun', 'As long as you like'), Video, '#ef9d83'], ['voice', t('Rakam suara', 'Record your voice'), t('Cakap, tak payah taip', 'Talk instead of typing'), Mic, '#c3a7e8'],
 ];
 
+/** An empty picture, so that the phone never puts its own play button where a film is about to start. */
+const NOTHING = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+/** The 3D journal opens once, when the app is started from its icon. A tap, or anything that goes wrong, moves on. */
 function Splash({ ready, gone }: { ready: boolean; gone: () => void }) {
-  const [min, setMin] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setMin(true), 1700); return () => clearTimeout(t); }, []);
-  useEffect(() => { if (ready && min) gone(); }, [ready, min]);
+  const video = useRef<HTMLVideoElement>(null);
+  const [film, setFilm] = useState(false);
+  const [over, setOver] = useState(false);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    native.freshStart().then(({ fresh }) => (fresh && !still ? setFilm(true) : setOver(true)), () => setOver(true));
+  }, []);
+  useEffect(() => {
+    if (!film) return;
+    // A phone that can't play it, or stops halfway, must not keep the journal shut.
+    let last = -1;
+    const watch = setInterval(() => {
+      const at = video.current?.currentTime ?? last;
+      if (at === last && !document.hidden) setOver(true);
+      last = at;
+    }, 2000);
+    video.current?.play().catch(() => setOver(true));
+    return () => clearInterval(watch);
+  }, [film]);
+  useEffect(() => { if (ready && over) gone(); }, [ready, over]);
   return (
-    <motion.div className="splash" exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-      <motion.div className="logo" exit={{ scale: 1.5 }} transition={{ duration: 0.45, ease: 'easeIn' }}>
-        <motion.div className="art" initial={{ scale: 0.8, opacity: 0, y: 24 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }} />
-        <motion.div className="glow" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: [0, 1, 0.35, 0.9], scale: 1 }} transition={{ delay: 0.5, duration: 1.4 }} />
-        <motion.div className="word" initial={{ opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.6, ease }} />
-      </motion.div>
+    <motion.div className="splash" onClick={() => setOver(true)} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
+      {film && (
+        <>
+          <motion.video ref={video} src={openingFilm} muted playsInline preload="auto" poster={NOTHING} style={{ opacity: shown ? 1 : 0 }} onPlaying={() => setShown(true)} onEnded={() => setOver(true)} onError={() => setOver(true)} exit={{ scale: 1.25 }} transition={{ duration: 0.45, ease: 'easeIn' }} />
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.4 }}>{t('Tekan untuk langkau', 'Tap to skip')}</motion.span>
+        </>
+      )}
     </motion.div>
   );
 }
@@ -93,32 +121,54 @@ function Render({ s }: { s: Screen }) {
   }
 }
 
-/** The cover swings open and the pages grow to fill the screen. */
-function Opening({ book, from }: { book: Book; from: DOMRect }) {
-  const k = Math.max(innerWidth / from.width, innerHeight / from.height) * 1.02;
+/** The book leaves the shelf and flies to where its 3D twin lies, which then opens. Only transforms move, so it stays smooth while the pages are drawn. */
+function Opening({ book, from, done }: { book: Book; from: DOMRect; done: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const shelf = useRef<HTMLDivElement>(null);
+  const [to, setTo] = useState<{ x: number; y: number; w: number; h: number; twin: boolean }>();
+  useLayoutEffect(() => {
+    const el = document.querySelector('.binder canvas'), r = el?.getBoundingClientRect();
+    if (r?.width) { const b = closedBox(r.width, r.height); setTo({ ...b, x: r.left + b.x, y: r.top + b.y, twin: true }); }
+    // A book that opens as a list, or is still empty, has no twin: it comes closer and dissolves.
+    else { const w = innerWidth * 0.62, h = (w * from.height) / from.width; setTo({ x: (innerWidth - w) / 2, y: (innerHeight - h) / 2, w, h, twin: false }); }
+  }, []);
+  useLayoutEffect(() => {
+    const el = box.current, f = flight();
+    if (!to || !el) return;
+    const sx = from.width / to.w, sy = from.height / to.h, dx = from.left - to.x, dy = from.top - to.y;
+    const fly = el.animate([
+      { transform: `perspective(1200px) translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy}) rotateY(-14deg)`, easing: 'cubic-bezier(.3, 0, .5, 1)' },
+      { transform: `perspective(1200px) translate3d(${dx * 0.86}px, ${dy * 0.86 - 26}px, 0) scale(${sx * 0.86 + 0.14}, ${sy * 0.86 + 0.14}) rotateY(-24deg)`, offset: 0.28, easing: 'cubic-bezier(.4, 0, .15, 1)' },
+      { transform: 'perspective(1200px) translate3d(0, 0, 0) scale(1, 1) rotateY(0deg)' },
+    ], { duration: 680, fill: 'both' });
+    shelf.current?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }], { duration: 680, fill: 'both' });
+    let off = false;
+    void (async () => {
+      await fly.finished.catch(() => {});
+      f?.land();
+      if (to.twin && f) await within(f.shown, 2600);
+      if (off) return;
+      await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: to.twin ? 150 : 260, fill: 'both', easing: 'ease-out' }).finished.catch(() => {});
+      if (!off) done();
+    })();
+    return () => { off = true; };
+  }, [to]);
+  if (!to) return null;
   return (
-    <motion.div
-      style={{ position: 'absolute', zIndex: 12, left: from.left, top: from.top, width: from.width, height: from.height, perspective: 1100, pointerEvents: 'none' }}
-      animate={{ x: innerWidth / 2 - from.left - from.width / 2, y: innerHeight / 2 - from.top - from.height / 2, scale: [1, 1.25, k] }}
-      exit={{ opacity: 0 }} transition={{ duration: 0.62, ease: [0.5, 0, 0.2, 1], times: [0, 0.35, 1] }}
-    >
-      <div style={{ position: 'absolute', inset: 0, background: 'var(--bg)', borderRadius: 4 }}>
-        <motion.div style={{ position: 'absolute', inset: 0, borderRadius: 4, background: 'linear-gradient(90deg, #d9c8a6, #f8efdc 14%)' }} animate={{ opacity: [1, 1, 0] }} transition={{ duration: 0.6, times: [0, 0.5, 1] }} />
-      </div>
-      <motion.div style={{ position: 'absolute', inset: 0, transformOrigin: 'left center', borderRadius: '4px 9px 9px 4px', backfaceVisibility: 'hidden' }} initial={{ rotateY: -14 }} animate={{ rotateY: -100 }} transition={{ duration: 0.55, ease: [0.45, 0.05, 0.55, 0.95] }}>
-        <Cover book={book} />
-      </motion.div>
-    </motion.div>
+    <div ref={box} className="flying" style={{ left: to.x, top: to.y, width: to.w, height: to.h }}>
+      <Cover book={book} />
+      <div ref={shelf} style={{ position: 'absolute', left: 0, top: 0, width: from.width, height: from.height, borderRadius: 'inherit', transformOrigin: '0 0', transform: `scale(${to.w / from.width}, ${to.h / from.height})` }}><Cover book={book} /></div>
+    </div>
   );
 }
 
 export function App() {
   const { ready, tab, stack, settings } = useApp();
   const gallery = useGallery((s) => s.job);
-  const [splash, setSplash] = useState(true);
+  const [splash, setSplash] = useState(!relanged);
   const [locked, setLocked] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [opening, setOpening] = useState<{ book: Book; from: DOMRect }>();
+  const [opening, setOpening] = useState<{ book: Book; from: DOMRect; back: () => void }>();
   const [broken, setBroken] = useState('');
   const hidden = useRef(0);
 
@@ -129,7 +179,7 @@ export function App() {
     const draft = useApp.getState().draft;
     const found = media && tidy(media);
     if (draft) {
-      const how = found ? 'go' : await ask({ title: 'Sambung menulis?', text: 'Ada entri yang belum siap dari tadi.', options: [{ id: 'go', label: 'Sambung', strong: true }, { id: 'drop', label: 'Buang draf' }] });
+      const how = found ? 'go' : await ask({ title: t('Sambung menulis?', 'Keep writing?'), text: t('Ada entri yang belum siap dari tadi.', 'You have an unfinished entry.'), options: [{ id: 'go', label: t('Sambung', 'Continue'), strong: true }, { id: 'drop', label: t('Buang draf', 'Discard draft') }] });
       if (how === 'go') open({ name: 'editor', entry: found ? { ...draft.entry, media: [...draft.entry.media, found] } : draft.entry, isNew: draft.isNew });
       if (how === 'drop') {
         await saveDraft(undefined);
@@ -140,12 +190,12 @@ export function App() {
   };
 
   useEffect(() => {
-    load().then(() => setLocked(!!useApp.getState().settings.pin)).catch((e) => setBroken(String(e?.message ?? e)));
+    load().then(() => setLocked(!relanged && !!useApp.getState().settings.pin)).catch((e) => setBroken(String(e?.message ?? e)));
     feedWidget();
     const subs = [
       native.addListener('progress', (p) => useApp.setState((s) => {
         if (!s.busy) return {};
-        const text = p.task === 'export' ? 'Menyimpan backup' : p.task === 'verify' ? 'Menyemak backup' : s.busy.text;
+        const text = p.task === 'export' ? t('Menyimpan backup', 'Saving backup') : p.task === 'verify' ? t('Menyemak backup', 'Checking backup') : s.busy.text;
         return { busy: { text, done: p.done, total: p.task === 'export' || p.task === 'import' ? p.total : 0 } };
       })),
     ];
@@ -164,14 +214,23 @@ export function App() {
     if (splash || locked || !ready || started.current) return;
     started.current = true;
     if (settings.seen !== __VERSION__) {
-      if (Object.keys(useApp.getState().entries).length) toast(`Versi ${__VERSION__} dah dipasang.`);
+      if (Object.keys(useApp.getState().entries).length) toast(t(`Versi ${__VERSION__} dah dipasang.`, `Version ${__VERSION__} is installed.`));
       void saveSettings({ seen: __VERSION__ }).catch(fail);
       // The reminder keeps its own copy of the questions.
       if (settings.reminder.on) void applyReminder(settings.reminder).catch(fail);
     }
     void tellPhone().catch(() => {});
     void checkBackup().catch(() => {});
-    void wake().catch(fail).then(() => native.addListener('launch', () => void runLaunch().catch(fail)));
+    const start = async () => {
+      if (relanged === 'settings') return open({ name: 'settings' });
+      // The first time ever, before anything is written.
+      if (!settings.seen && !Object.keys(useApp.getState().entries).length) {
+        const to = await ask({ title: 'Language / Bahasa', text: t('Boleh ditukar bila-bila masa dalam Tetapan.', 'You can change it any time in Settings.'), options: LANGS.map(([id, label]) => ({ id, label, strong: id === lang() })) });
+        if (to && to !== lang()) return changeLang(to as Lang, 'start');
+      }
+      await wake();
+    };
+    void start().catch(fail).then(() => native.addListener('launch', () => void runLaunch().catch(fail)));
   }, [splash, locked, ready]);
 
   useEffect(() => {
@@ -186,10 +245,15 @@ export function App() {
     return () => dark.removeEventListener('change', set);
   }, [settings.theme, settings.font, settings.palette, settings.wall]);
 
-  const openBook = (book: Book, from: DOMRect) => {
+  const openBook = (book: Book, el: HTMLElement) => {
     if (opening) return;
-    setOpening({ book, from });
-    setTimeout(() => { open({ name: 'book', bookId: book.id }); setTimeout(() => setOpening(undefined), 60); }, 560);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return open({ name: 'book', bookId: book.id });
+    takeOff();
+    const r = el.getBoundingClientRect();
+    // The book is no longer on the shelf while it flies.
+    el.style.visibility = 'hidden';
+    setOpening({ book, from: new DOMRect(r.left, r.top + (r.height - el.offsetHeight) / 2, el.offsetWidth, el.offsetHeight), back: () => { el.style.visibility = ''; } });
+    open({ name: 'book', bookId: book.id });
   };
 
   return (
@@ -211,26 +275,26 @@ export function App() {
                   <motion.span animate={{ y: tab === id ? -2 : 0, scale: tab === id ? 1.1 : 1 }} transition={{ type: 'spring', stiffness: 420, damping: 16 }}><Icon size={23} /></motion.span>{name}
                 </button>
               ))}
-              <motion.button className="pen" style={{ gridColumn: 3, gridRow: 1 }} whileTap={{ scale: 0.88, rotate: -14 }} onClick={() => setMenu(true)} aria-label="Entri baru"><PenLine size={27} /></motion.button>
+              <motion.button className="pen" style={{ gridColumn: 3, gridRow: 1 }} whileTap={{ scale: 0.88, rotate: -14 }} onClick={() => setMenu(true)} aria-label={t('Entri baru', 'New entry')}><PenLine size={27} /></motion.button>
             </nav>
             <AnimatePresence>
               {stack.map((s) => (
                 <motion.div
                   key={s.key} style={{ position: 'absolute', inset: 0, zIndex: 2 }}
-                  initial={s.name === 'book' && opening ? false : enter(s)} animate={{ x: 0, y: 0, opacity: 1, scale: 1, ...(s.name === 'story' ? { clipPath: 'circle(150% at 88% 6%)' } : s.name === 'entry' ? { clipPath: full, transitionEnd: { clipPath: 'none' } } : {}) }}
+                  initial={s.name === 'book' && opening ? { opacity: 0 } : enter(s)} animate={{ x: 0, y: 0, opacity: 1, scale: 1, ...(s.name === 'story' ? { clipPath: 'circle(150% at 88% 6%)' } : s.name === 'entry' ? { clipPath: full, transitionEnd: { clipPath: 'none' } } : {}) }}
                   exit={s.name === 'editor' ? { y: '100%' } : s.name === 'story' || s.name === 'entry' ? { opacity: 0, scale: 0.94 } : { x: '100%' }} transition={{ duration: 0.34, ease }}
                 ><Render s={s} /></motion.div>
               ))}
             </AnimatePresence>
-            <AnimatePresence>{opening && <Opening {...opening} />}</AnimatePresence>
-            <Sheet open={menu} close={() => setMenu(false)} title="Simpan detik ini">
+            {opening && <Opening {...opening} done={() => { arrive(); opening.back(); setOpening(undefined); }} />}
+            <Sheet open={menu} close={() => setMenu(false)} title={t('Simpan detik ini', 'Capture this moment')}>
               {WAYS.map(([id, name, about, Icon, color], i) => (
                 <motion.button key={id} className="option" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }} onClick={() => { setMenu(false); begin(id).catch(fail); }}>
                   <span className="icon" style={{ background: color, color: '#1a2434' }}><Icon size={21} /></span><span><strong>{name}</strong><br /><span className="small soft">{about}</span></span>
                 </motion.button>
               ))}
               <motion.button className="option" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * WAYS.length }} onClick={() => { setMenu(false); open({ name: 'vault', add: true }); }}>
-                <span className="icon" style={{ background: '#e8c08e', color: '#1a2434' }}><FolderHeart size={21} /></span><span><strong>Simpan link, gambar atau nota</strong><br /><span className="small soft">Masuk folder sendiri, bukan entri</span></span>
+                <span className="icon" style={{ background: '#e8c08e', color: '#1a2434' }}><FolderHeart size={21} /></span><span><strong>{t('Simpan link, gambar atau nota', 'Save a link, photo or note')}</strong><br /><span className="small soft">{t('Masuk folder sendiri, bukan entri', 'Goes into its own folder, not an entry')}</span></span>
               </motion.button>
             </Sheet>
             <AnimatePresence>{gallery && <Gallery done={gallery.done} />}</AnimatePresence>
@@ -239,7 +303,7 @@ export function App() {
         <Overlays />
         <AnimatePresence>{locked && settings.pin && <Lock pin={settings.pin} open={() => setLocked(false)} />}</AnimatePresence>
         <AnimatePresence>{splash && !broken && <Splash ready={ready} gone={() => setSplash(false)} />}</AnimatePresence>
-        {broken && <div className="empty" style={{ paddingTop: 140 }}><h2>Jurnal tak dapat dibuka</h2><p>{broken}</p><button className="btn gold" onClick={() => location.reload()}>Cuba lagi</button></div>}
+        {broken && <div className="empty" style={{ paddingTop: 140 }}><h2>{t('Jurnal tak dapat dibuka', 'The journal couldn\'t be opened')}</h2><p>{broken}</p><button className="btn gold" onClick={() => location.reload()}>{t('Cuba lagi', 'Try again')}</button></div>}
       </div>
     </MotionConfig>
   );

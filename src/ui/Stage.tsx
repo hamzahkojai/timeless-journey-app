@@ -1,5 +1,6 @@
 import { RotateCw, Trash2 } from 'lucide-react';
 import { useRef } from 'react';
+import { t } from '../lib/lang';
 import type { Placed } from '../lib/types';
 import { StuckBody, stuckStyle } from './pieces';
 
@@ -64,7 +65,7 @@ export function Stage({ items, set, chosen, choose }: { items: Placed[]; set: (f
             <>
               <span style={{ ...knob, right: -24, bottom: -24, transform: `scale(${1 / p.s})` }} onPointerDown={(e) => down(e, p, true)}><RotateCw size={17} /></span>
               <button
-                style={{ ...knob, left: -24, top: -24, transform: `scale(${1 / p.s})` }} aria-label="Buang stiker"
+                style={{ ...knob, left: -24, top: -24, transform: `scale(${1 / p.s})` }} aria-label={t('Buang stiker', 'Remove sticker')}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => { choose(undefined); set((all) => all.filter((x) => x.id !== p.id)); }}
               ><Trash2 size={17} /></button>

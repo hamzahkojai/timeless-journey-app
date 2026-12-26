@@ -1,3 +1,5 @@
+import { t } from './lang';
+
 /**
  * Finds the part of a song worth starting from: usually the chorus.
  * Follows the idea of pychorus (Vivek Jayaram, MIT) and Bartsch & Wakefield's audio thumbnailing: a chorus comes back
@@ -148,7 +150,7 @@ export function listen(url: string): Promise<Listened> {
       try {
         return await new Promise<Listened>((ok, no) => {
           worker.onmessage = (e) => ok(e.data);
-          worker.onerror = () => no(new Error('Lagu ni tak dapat dibaca.'));
+          worker.onerror = () => no(new Error(t('Lagu ni tak dapat dibaca.', 'This song can\'t be read.')));
           worker.postMessage(x, [x.buffer]);
         });
       } finally {

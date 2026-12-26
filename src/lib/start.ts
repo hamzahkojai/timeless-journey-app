@@ -1,5 +1,6 @@
 import { ask } from '../ui/kit';
 import { bringIn, byDay, entriesByDay, nameOf } from './add';
+import { amount, t } from './lang';
 import { native, newId } from './native';
 import { blankEntry, fail, isEmpty, open, saveDraft, saveEntry, toast, useApp, whileBusy } from './store';
 import type { Media } from './types';
@@ -37,7 +38,7 @@ export async function openWith(media: Media[], bookId?: string, text = '') {
   e.media = media;
   e.text = text;
   const placed = media.find((m) => m.lat != null);
-  if (placed) e.place = await whileBusy('Mencari nama tempat', () => nameOf(placed));
+  if (placed) e.place = await whileBusy(t('Mencari nama tempat', 'Finding the place name'), () => nameOf(placed));
   open({ name: 'editor', entry: e, isNew: true });
 }
 
@@ -47,14 +48,14 @@ export async function addMany(uris: string[], bookId?: string, text = '') {
   const days = byDay(media).length;
   if (days > 1) {
     const how = await ask({
-      title: `Gambar dari ${days} hari`,
-      text: 'Setiap hari boleh jadi entri sendiri, pada tarikh, masa dan lokasi gambar tu.',
-      options: [{ id: 'split', label: `Buat ${days} entri ikut hari`, strong: true }, { id: 'one', label: 'Letak dalam satu entri' }],
+      title: t(`Gambar dari ${days} hari`, `Photos from ${days} days`),
+      text: t('Setiap hari boleh jadi entri sendiri, pada tarikh, masa dan lokasi gambar tu.', 'Each day can be its own entry, with the date, time and place of its photos.'),
+      options: [{ id: 'split', label: t(`Buat ${days} entri ikut hari`, `Make ${days} entries, one per day`), strong: true }, { id: 'one', label: t('Letak dalam satu entri', 'Put them in one entry') }],
     });
     if (!how) return void native.deleteMedia({ files: media.map((m) => m.file) }).catch(() => {});
     if (how === 'split') {
-      const n = await whileBusy('Menyusun ikut hari', () => entriesByDay(media, bookId));
-      if (n) toast(`${n} entri dah masuk ikut tarikh gambar.`);
+      const n = await whileBusy(t('Menyusun ikut hari', 'Sorting by day'), () => entriesByDay(media, bookId));
+      if (n) toast(t(`${n} entri dah masuk ikut tarikh gambar.`, `${amount(n, '', 'entry', 'entries')} added by photo date.`));
       return;
     }
   }
@@ -89,7 +90,7 @@ export async function openSnap(): Promise<boolean> {
   const { draft } = useApp.getState();
   if (draft && !isEmpty(draft.entry)) {
     await saveEntry(draft.entry);
-    toast('Entri yang belum siap tadi dah disimpan.');
+    toast(t('Entri yang belum siap tadi dah disimpan.', 'Your unfinished entry has been saved.'));
   }
   useApp.setState((s) => ({ stack: s.stack.filter((x) => x.name !== 'editor') }));
   const e = blankEntry();
@@ -121,10 +122,10 @@ export async function runLaunch() {
     return;
   }
   if (l.action === 'settings') return writing ? undefined : open({ name: 'settings' });
-  if (writing) return toast('Simpan entri ni dulu, lepas tu cuba lagi.');
+  if (writing) return toast(t('Simpan entri ni dulu, lepas tu cuba lagi.', 'Save this entry first, then try again.'));
   if (l.action === 'share') {
     if (!l.uris?.length && !l.text?.trim()) return;
-    const where = await ask({ title: 'Simpan di mana?', options: [{ id: 'journal', label: 'Entri jurnal', strong: true }, { id: 'vault', label: 'Folder simpanan' }] });
+    const where = await ask({ title: t('Simpan di mana?', 'Save where?'), options: [{ id: 'journal', label: t('Entri jurnal', 'Journal entry'), strong: true }, { id: 'vault', label: t('Folder simpanan', 'Saved folder') }] });
     if (where === 'journal') {
       if (l.uris?.length) await addMany(l.uris, undefined, l.text);
       else await openWith([], undefined, l.text);

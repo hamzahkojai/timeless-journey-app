@@ -103,6 +103,11 @@ public class CaptureActivity extends AppCompatActivity {
     // ---------- The screen ----------
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Words.in(base));
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         EdgeToEdge.enable(this);

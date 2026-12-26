@@ -164,7 +164,7 @@ public class JournalPlugin extends Plugin {
             out.write(text.getBytes(StandardCharsets.UTF_8));
             out.getFD().sync();
         }
-        if (!tmp.renameTo(f)) throw new IOException("Tak dapat simpan");
+        if (!tmp.renameTo(f)) throw new IOException(Words.t("Tak dapat simpan", "Couldn't save"));
     }
 
     private File doc(PluginCall call) {
@@ -185,7 +185,7 @@ public class JournalPlugin extends Plugin {
             case "draft":
                 return new File(root, "draft.json");
             default:
-                throw new IllegalArgumentException("Jenis dokumen tak dikenali");
+                throw new IllegalArgumentException(Words.t("Jenis dokumen tak dikenali", "Unknown document type"));
         }
     }
 
@@ -385,7 +385,7 @@ public class JournalPlugin extends Plugin {
     @PermissionCallback
     private void cameraAnswered(PluginCall call) {
         if (getPermissionState("camera") == PermissionState.GRANTED) openCamera(call);
-        else call.reject("Kamera tak dibenarkan. Buka Tetapan telefon untuk benarkan.");
+        else call.reject(Words.t("Kamera tak dibenarkan. Buka Tetapan telefon untuk benarkan.", "The camera isn't allowed. Open your phone's Settings to allow it."));
     }
 
     /** What the camera screen of the home screen widget left for the journal. It stays there until clearSnap. */
@@ -426,7 +426,7 @@ public class JournalPlugin extends Plugin {
             startActivityForResult(call, i, "captured");
         } catch (ActivityNotFoundException e) {
             pending().edit().clear().apply();
-            call.reject("Tak jumpa app kamera dalam telefon ni.");
+            call.reject(Words.t("Tak jumpa app kamera dalam telefon ni.", "No camera app found on this phone."));
         }
     }
 
@@ -452,7 +452,7 @@ public class JournalPlugin extends Plugin {
                 r.put("media", files.importUri(other, call.getString("id"), (d, t) -> progress("import", d, t)));
             } else {
                 f.delete();
-                throw new IOException("Kamera tak simpan apa-apa. Cuba lagi.");
+                throw new IOException(Words.t("Kamera tak simpan apa-apa. Cuba lagi.", "The camera didn't save anything. Try again."));
             }
             call.resolve(r);
         });
@@ -501,7 +501,7 @@ public class JournalPlugin extends Plugin {
         if (getPermissionState("mic") == PermissionState.GRANTED) {
             if ("startTalk".equals(call.getMethodName())) listen(call);
             else record(call);
-        } else call.reject("Mikrofon tak dibenarkan. Buka Tetapan telefon untuk benarkan.");
+        } else call.reject(Words.t("Mikrofon tak dibenarkan. Buka Tetapan telefon untuk benarkan.", "The microphone isn't allowed. Open your phone's Settings to allow it."));
     }
 
     private synchronized void record(PluginCall call) {
@@ -521,7 +521,7 @@ public class JournalPlugin extends Plugin {
             call.resolve();
         } catch (IOException | RuntimeException e) {
             endVoice(false);
-            call.reject("Tak dapat mula rakam suara.");
+            call.reject(Words.t("Tak dapat mula rakam suara.", "Couldn't start recording."));
         }
     }
 
@@ -604,7 +604,7 @@ public class JournalPlugin extends Plugin {
     @PluginMethod
     public synchronized void getVoiceFile(PluginCall call) {
         if (fetching) {
-            call.reject("Fail suara tengah didownload.");
+            call.reject(Words.t("Fail suara tengah didownload.", "The voice file is already downloading."));
             return;
         }
         fetching = true;
@@ -616,9 +616,9 @@ public class JournalPlugin extends Plugin {
             try {
                 fetchVoice(paid);
             } catch (VoiceFile.Broken e) {
-                error = "Fail suara yang sampai tak betul. Cuba download sekali lagi.";
+                error = Words.t("Fail suara yang sampai tak betul. Cuba download sekali lagi.", "The voice file didn't arrive correctly. Try downloading it again.");
             } catch (IOException | RuntimeException e) {
-                error = enough ? "stopped" : e instanceof Said ? e.getMessage() : "Internet terputus. Tekan Sambung untuk teruskan.";
+                error = enough ? "stopped" : e instanceof Said ? e.getMessage() : Words.t("Internet terputus. Tekan Sambung untuk teruskan.", "The internet dropped. Tap Resume to continue.");
             }
             fetching = false;
             keepAwake(false);
@@ -647,7 +647,7 @@ public class JournalPlugin extends Plugin {
         try (InputStream plan = getContext().getAssets().open("talk/plan.bin")) {
             v = new VoiceFile(plan);
         }
-        if (part.length() + part.getParentFile().getUsableSpace() < 260L << 20) throw new Said("Ruang telefon tak cukup. Kosongkan lebih kurang 300 MB dulu.");
+        if (part.length() + part.getParentFile().getUsableSpace() < 260L << 20) throw new Said(Words.t("Ruang telefon tak cukup. Kosongkan lebih kurang 300 MB dulu.", "Not enough space on your phone. Free up about 300 MB first."));
         VoiceFile.Watcher watcher = new VoiceFile.Watcher() {
             private long next = 0;
 
@@ -664,7 +664,7 @@ public class JournalPlugin extends Plugin {
                 next = now + 2000;
                 NetworkCapabilities n = line();
                 // Out of the house, the phone changes to mobile data by itself.
-                if (!paid && n != null && !free(n)) throw new Said("Wi-Fi terputus, jadi download berhenti. Sambung bila ada Wi-Fi.");
+                if (!paid && n != null && !free(n)) throw new Said(Words.t("Wi-Fi terputus, jadi download berhenti. Sambung bila ada Wi-Fi.", "Wi-Fi dropped, so the download stopped. Resume when you're back on Wi-Fi."));
             }
         };
         for (int failed = 0; ; ) {
@@ -708,7 +708,7 @@ public class JournalPlugin extends Plugin {
 
     private synchronized void listen(PluginCall call) {
         if (talk != null) {
-            call.reject("Tunggu tulisan tadi siap dulu.");
+            call.reject(Words.t("Tunggu tulisan tadi siap dulu.", "Wait for the last text to finish first."));
             return;
         }
         endVoice(false);
@@ -733,7 +733,7 @@ public class JournalPlugin extends Plugin {
         try {
             t.start();
         } catch (IOException | RuntimeException e) {
-            call.reject("Tak dapat guna mikrofon. Mungkin app lain tengah guna.");
+            call.reject(Words.t("Tak dapat guna mikrofon. Mungkin app lain tengah guna.", "Couldn't use the microphone. Another app may be using it."));
             return;
         }
         talk = t;
@@ -770,7 +770,7 @@ public class JournalPlugin extends Plugin {
     @PermissionCallback
     private void locationAnswered(PluginCall call) {
         if (has(Manifest.permission.ACCESS_COARSE_LOCATION)) findPlace(call);
-        else call.reject("Lokasi tak dibenarkan. Buka Tetapan telefon untuk benarkan.");
+        else call.reject(Words.t("Lokasi tak dibenarkan. Buka Tetapan telefon untuk benarkan.", "Location isn't allowed. Open your phone's Settings to allow it."));
     }
 
     @SuppressWarnings({ "MissingPermission", "deprecation" })
@@ -794,7 +794,7 @@ public class JournalPlugin extends Plugin {
         }
         if (provider == null) {
             if (best != null) found(call, best);
-            else call.reject("Hidupkan lokasi telefon dulu.");
+            else call.reject(Words.t("Hidupkan lokasi telefon dulu.", "Turn on your phone's location first."));
             return;
         }
         Location fallback = best;
@@ -817,7 +817,7 @@ public class JournalPlugin extends Plugin {
         try {
             lm.requestSingleUpdate(provider, listener, Looper.getMainLooper());
         } catch (SecurityException e) {
-            call.reject("Lokasi tak dibenarkan.");
+            call.reject(Words.t("Lokasi tak dibenarkan.", "Location isn't allowed."));
             return;
         }
         main.postDelayed(
@@ -826,7 +826,7 @@ public class JournalPlugin extends Plugin {
                 done[0] = true;
                 lm.removeUpdates(listener);
                 if (fallback != null) found(call, fallback);
-                else call.reject("Tak dapat cari lokasi. Cuba dekat kawasan terbuka.");
+                else call.reject(Words.t("Tak dapat cari lokasi. Cuba dekat kawasan terbuka.", "Couldn't find your location. Try again out in the open."));
             },
             12_000
         );
@@ -900,7 +900,7 @@ public class JournalPlugin extends Plugin {
             c.setConnectTimeout(12_000);
             c.setReadTimeout(12_000);
             try {
-                if (c.getResponseCode() != 200) throw new IOException("Carian lagu tak dapat dibuat sekarang.");
+                if (c.getResponseCode() != 200) throw new IOException(Words.t("Carian lagu tak dapat dibuat sekarang.", "Song search isn't available right now."));
                 try (InputStream in = c.getInputStream()) {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     copy(in, out);
@@ -937,12 +937,12 @@ public class JournalPlugin extends Plugin {
             WebPage p = WebPage.open(call.getString("url", ""), agent());
             try {
                 String ext = p.imageExt();
-                if (ext == null) throw new IOException("Bukan gambar.");
+                if (ext == null) throw new IOException(Words.t("Bukan gambar.", "That's not a picture."));
                 File target = MediaFiles.safe(files.media, call.getString("id", "") + ext);
                 File tmp = new File(files.media, target.getName() + ".tmp");
                 try {
                     p.saveTo(tmp);
-                    if (!tmp.renameTo(target)) throw new IOException("Gambar tak dapat disimpan.");
+                    if (!tmp.renameTo(target)) throw new IOException(Words.t("Gambar tak dapat disimpan.", "The picture couldn't be saved."));
                 } finally {
                     tmp.delete();
                 }
@@ -971,7 +971,7 @@ public class JournalPlugin extends Plugin {
         String uri = call.getString("uri");
         if (uri != null) {
             if (!uri.startsWith("content://")) {
-                call.reject("Video ni tak boleh dibuka.");
+                call.reject(Words.t("Video ni tak boleh dibuka.", "This video can't be opened."));
                 return;
             }
             getActivity().startActivity(new Intent(getContext(), PlayerActivity.class).putExtra("uri", uri));
@@ -980,7 +980,7 @@ public class JournalPlugin extends Plugin {
         }
         File f = MediaFiles.safe(files.media, call.getString("file"));
         if (!f.exists()) {
-            call.reject("Fail video ni dah tak ada.");
+            call.reject(Words.t("Fail video ni dah tak ada.", "This video file is gone."));
             return;
         }
         getActivity().startActivity(new Intent(getContext(), PlayerActivity.class).putExtra("path", f.getAbsolutePath()));
@@ -992,14 +992,14 @@ public class JournalPlugin extends Plugin {
         Uri u = Uri.parse(call.getString("url", ""));
         String scheme = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
         if (!scheme.equals("http") && !scheme.equals("https") && !scheme.equals("geo")) {
-            call.reject("Link ni tak boleh dibuka.");
+            call.reject(Words.t("Link ni tak boleh dibuka.", "This link can't be opened."));
             return;
         }
         try {
             getActivity().startActivity(new Intent(Intent.ACTION_VIEW, u));
             call.resolve();
         } catch (ActivityNotFoundException e) {
-            call.reject("Tak ada app yang boleh buka link ni.");
+            call.reject(Words.t("Tak ada app yang boleh buka link ni.", "No app can open this link."));
         }
     }
 
@@ -1026,7 +1026,7 @@ public class JournalPlugin extends Plugin {
             i.setClipData(clip);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         }
-        getActivity().startActivity(Intent.createChooser(i, "Kongsi"));
+        getActivity().startActivity(Intent.createChooser(i, Words.t("Kongsi", "Share")));
         call.resolve();
     }
 
@@ -1048,7 +1048,7 @@ public class JournalPlugin extends Plugin {
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri table = video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         Uri u = getContext().getContentResolver().insert(table, v);
-        if (u == null) throw new IOException("Tak dapat simpan ke galeri.");
+        if (u == null) throw new IOException(Words.t("Tak dapat simpan ke galeri.", "Couldn't save to the gallery."));
         try (InputStream in = new FileInputStream(f); OutputStream out = getContext().getContentResolver().openOutputStream(u)) {
             copy(in, out);
         } catch (IOException e) {
@@ -1128,7 +1128,7 @@ public class JournalPlugin extends Plugin {
                     film = null;
                     keepAwake(false);
                     heavy.execute(() -> BackupZip.deleteTree(filmFolder()));
-                    if (made == null) call.reject("Video tak jadi disiapkan.");
+                    if (made == null) call.reject(Words.t("Video tak jadi disiapkan.", "The video wasn't finished."));
                     else call.resolve(new JSObject().put("path", made.getPath()));
                 }
             };
@@ -1137,7 +1137,7 @@ public class JournalPlugin extends Plugin {
             } catch (RuntimeException e) {
                 film = null;
                 keepAwake(false);
-                call.reject("Video tak dapat dibuat dengan telefon ni.");
+                call.reject(Words.t("Video tak dapat dibuat dengan telefon ni.", "This phone couldn't make the video."));
             }
         });
     }
@@ -1199,7 +1199,7 @@ public class JournalPlugin extends Plugin {
     public void sendBook(PluginCall call) {
         File f = lastBook();
         if (f == null) {
-            call.reject("Fail buku dah tak ada. Buat sekali lagi.");
+            call.reject(Words.t("Fail buku dah tak ada. Buat sekali lagi.", "The book file is gone. Make it again."));
             return;
         }
         if ("share".equals(call.getString("to"))) {
@@ -1221,7 +1221,7 @@ public class JournalPlugin extends Plugin {
         }
         on(heavy, call, () -> {
             File f = lastBook();
-            if (f == null) throw new IOException("Fail buku dah tak ada. Buat sekali lagi.");
+            if (f == null) throw new IOException(Words.t("Fail buku dah tak ada. Buat sekali lagi.", "The book file is gone. Make it again."));
             try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w")) {
                 Files.copy(f.toPath(), out);
             }
@@ -1233,7 +1233,7 @@ public class JournalPlugin extends Plugin {
         Uri u = shared(f);
         Intent i = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         i.setClipData(ClipData.newRawUri("", u));
-        getActivity().runOnUiThread(() -> getActivity().startActivity(Intent.createChooser(i, "Kongsi")));
+        getActivity().runOnUiThread(() -> getActivity().startActivity(Intent.createChooser(i, Words.t("Kongsi", "Share"))));
     }
 
     // ---------- Backup ----------
@@ -1266,7 +1266,7 @@ public class JournalPlugin extends Plugin {
                 try (InputStream in = getContext().getContentResolver().openInputStream(uri)) {
                     readBack = BackupZip.verify(in, (d, t) -> progress("verify", d, t));
                 }
-                if (readBack != written) throw new IOException("Backup tak lengkap. Cuba simpan di tempat lain.");
+                if (readBack != written) throw new IOException(Words.t("Backup tak lengkap. Cuba simpan di tempat lain.", "The backup is incomplete. Try saving it somewhere else."));
                 JSObject r = new JSObject();
                 r.put("files", written);
                 call.resolve(r);
@@ -1307,7 +1307,7 @@ public class JournalPlugin extends Plugin {
         try {
             cr.takePersistableUriPermission(uri, both);
         } catch (SecurityException e) {
-            call.reject("Tempat tu tak benarkan app tulis sendiri. Pilih tempat lain, contohnya Google Drive.");
+            call.reject(Words.t("Tempat tu tak benarkan app tulis sendiri. Pilih tempat lain, contohnya Google Drive.", "That place doesn't let the app write by itself. Choose another, such as Google Drive."));
             return;
         }
         SharedPreferences p = AutoBackup.prefs(getContext());
@@ -1318,7 +1318,7 @@ public class JournalPlugin extends Plugin {
             .remove("error")
             .remove("ok")
             .putString("uri", uri.toString())
-            .putString("place", host.startsWith("com.google.android.apps.docs") ? "Google Drive" : host.contains("skydrive") ? "OneDrive" : host.contains("dropbox") ? "Dropbox" : local ? "Dalam phone ni" : "App lain")
+            .putString("place", host.startsWith("com.google.android.apps.docs") ? "Google Drive" : host.contains("skydrive") ? "OneDrive" : host.contains("dropbox") ? "Dropbox" : local ? Words.t("Dalam phone ni", "On this phone") : Words.t("App lain", "Another app"))
             .putBoolean("cloud", !local)
             .commit();
         if (old != null && !old.equals(uri.toString())) {
@@ -1373,7 +1373,11 @@ public class JournalPlugin extends Plugin {
         SharedPreferences p = AutoBackup.prefs(getContext());
         JSObject r = new JSObject();
         r.put("on", p.getString("uri", null) != null);
-        r.put("place", p.getString("place", ""));
+        // Named when it was chosen, which may have been in the other language.
+        String place = p.getString("place", "");
+        if (place.equals("Dalam phone ni") || place.equals("On this phone")) place = Words.t("Dalam phone ni", "On this phone");
+        if (place.equals("App lain") || place.equals("Another app")) place = Words.t("App lain", "Another app");
+        r.put("place", place);
         r.put("cloud", p.getBoolean("cloud", false));
         r.put("wifi", p.getBoolean("wifi", true));
         r.put("days", p.getInt("days", 7));
@@ -1459,7 +1463,7 @@ public class JournalPlugin extends Plugin {
         on(heavy, call, () -> {
             File from = MediaFiles.safe(staging, call.getString("staged"));
             File to = MediaFiles.safe(files.media, call.getString("file"));
-            if (!to.exists() && !from.renameTo(to)) throw new IOException("Fail tak dapat dipindahkan.");
+            if (!to.exists() && !from.renameTo(to)) throw new IOException(Words.t("Fail tak dapat dipindahkan.", "The file couldn't be moved."));
             String name = call.getString("name", to.getName());
             call.resolve(files.describe(to, call.getString("kind", MediaFiles.kindOf(null, to.getName())), name));
         });
@@ -1487,7 +1491,7 @@ public class JournalPlugin extends Plugin {
     @PermissionCallback
     private void notifyAnswered(PluginCall call) {
         if (getPermissionState("notify") == PermissionState.GRANTED) saveReminder(call);
-        else call.reject("Notifikasi tak dibenarkan. Buka Tetapan telefon untuk benarkan.");
+        else call.reject(Words.t("Notifikasi tak dibenarkan. Buka Tetapan telefon untuk benarkan.", "Notifications aren't allowed. Open your phone's Settings to allow them."));
     }
 
     private void saveReminder(PluginCall call) {
@@ -1542,7 +1546,7 @@ public class JournalPlugin extends Plugin {
     public void addWidget(PluginCall call) {
         AppWidgetManager m = AppWidgetManager.getInstance(getContext());
         if (!m.isRequestPinAppWidgetSupported()) {
-            call.reject("Tekan lama dekat home screen, pilih Widget, kemudian cari Timeless Journey.");
+            call.reject(Words.t("Tekan lama dekat home screen, pilih Widget, kemudian cari Timeless Journey.", "Press and hold the home screen, choose Widgets, then look for Timeless Journey."));
             return;
         }
         m.requestPinAppWidget(new ComponentName(getContext(), "capture".equals(call.getString("kind")) ? CaptureWidget.class : MemoryWidget.class), null, null);
@@ -1553,8 +1557,8 @@ public class JournalPlugin extends Plugin {
     public void fingerprint(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             BiometricPrompt prompt = new BiometricPrompt.Builder(getContext())
-                .setTitle("Buka Timeless Journey")
-                .setNegativeButton("Guna PIN", getContext().getMainExecutor(), (d, w) -> answer(call, false))
+                .setTitle(Words.t("Buka Timeless Journey", "Open Timeless Journey"))
+                .setNegativeButton(Words.t("Guna PIN", "Use PIN"), getContext().getMainExecutor(), (d, w) -> answer(call, false))
                 .build();
             prompt.authenticate(
                 new CancellationSignal(),
@@ -1588,6 +1592,27 @@ public class JournalPlugin extends Plugin {
     }
 
     /** What the app was opened for: a shortcut, the reminder, or photos shared from another app. */
+    @PluginMethod
+    public void language(PluginCall call) {
+        call.resolve(new JSObject().put("lang", Words.lang()));
+    }
+
+    @PluginMethod
+    public void setLanguage(PluginCall call) {
+        on(io, call, () -> {
+            Words.set(getContext().getApplicationContext(), call.getString("lang", "ms"));
+            call.resolve();
+            CaptureWidget.draw(getContext());
+            MemoryWidget.draw(getContext(), false);
+        });
+    }
+
+    /** Whether the opening film should play: only when the app was started from its icon. */
+    @PluginMethod
+    public void freshStart(PluginCall call) {
+        call.resolve(new JSObject().put("fresh", ((MainActivity) getActivity()).fresh));
+    }
+
     @SuppressWarnings("deprecation")
     @PluginMethod
     public void takeLaunch(PluginCall call) {

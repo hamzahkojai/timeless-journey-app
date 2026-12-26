@@ -1,4 +1,5 @@
 import { dayKey } from './dates';
+import { amount, t } from './lang';
 import { message, native, newId } from './native';
 import { blankEntry, saveEntry, toast, useApp } from './store';
 import type { Media, Place } from './types';
@@ -10,7 +11,7 @@ export async function bringIn(uris: string[]): Promise<Media[]> {
   const bad: string[] = [];
   try {
     for (const [i, uri] of uris.entries()) {
-      useApp.setState({ busy: { text: uris.length > 1 ? `Memasukkan ${i + 1} daripada ${uris.length}` : 'Memasukkan fail' } });
+      useApp.setState({ busy: { text: uris.length > 1 ? t(`Memasukkan ${i + 1} daripada ${uris.length}`, `Adding ${i + 1} of ${uris.length}`) : t('Memasukkan fail', 'Adding files') } });
       try {
         out.push(tidy(await native.importMedia({ uri, id: newId() })));
       } catch (e) {
@@ -20,7 +21,7 @@ export async function bringIn(uris: string[]): Promise<Media[]> {
   } finally {
     useApp.setState({ busy: undefined });
   }
-  if (bad.length) toast(bad.length === 1 ? bad[0] : `${bad.length} fail tak dapat dimasukkan. ${bad[0]}`);
+  if (bad.length) toast(bad.length === 1 ? bad[0] : t(`${bad.length} fail tak dapat dimasukkan. ${bad[0]}`, `${amount(bad.length, '', 'file')} couldn't be added. ${bad[0]}`));
   return out;
 }
 

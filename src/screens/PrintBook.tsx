@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardFonts } from '../lib/card';
 import { bytes, monthKey } from '../lib/dates';
 import { monthName } from '../lib/film';
+import { amount, t } from '../lib/lang';
 import { native } from '../lib/native';
 import { makeBook, type Made } from '../lib/print';
 import { outside } from '../lib/start';
@@ -49,18 +50,18 @@ export function PrintBook({ bookId }: { bookId?: string }) {
       setPart(undefined);
     }
   };
-  const send = (to: 'share' | 'files') => outside(() => native.sendBook({ path: made!.path, to })).then((r) => { if (to === 'files' && r?.saved) toast('Buku PDF dah disimpan.'); }, fail);
+  const send = (to: 'share' | 'files') => outside(() => native.sendBook({ path: made!.path, to })).then((r) => { if (to === 'files' && r?.saved) toast(t('Buku PDF dah disimpan.', 'The PDF book has been saved.')); }, fail);
 
   if (made) return (
     <div className="screen">
-      <div className="bar"><button className="icon" onClick={() => setMade(undefined)} aria-label="Kembali"><ArrowLeft /></button><div className="grow"><h2 className="cut">Buku dah siap</h2><span className="small soft">{made.pages} muka surat, {bytes(made.size)}</span></div></div>
+      <div className="bar"><button className="icon" onClick={() => setMade(undefined)} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button><div className="grow"><h2 className="cut">{t('Buku dah siap', 'Your book is ready')}</h2><span className="small soft">{amount(made.pages, 'muka surat', 'page')}, {bytes(made.size)}</span></div></div>
       <div className="leaves">
-        {made.looks.map((l, i) => <img key={i} src={l} alt={`Muka surat ${i + 1}`} />)}
-        {made.pages > made.looks.length && <p className="soft">dan {made.pages - made.looks.length} muka surat lagi</p>}
+        {made.looks.map((l, i) => <img key={i} src={l} alt={t(`Muka surat ${i + 1}`, `Page ${i + 1}`)} />)}
+        {made.pages > made.looks.length && <p className="soft">{t(`dan ${made.pages - made.looks.length} muka surat lagi`, `and ${amount(made.pages - made.looks.length, '', 'more page')}`)}</p>}
       </div>
       <div className="row" style={{ gap: 10, padding: '8px 18px calc(var(--bottom) + 16px)', flex: 'none' }}>
-        <button className="btn gold grow" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('files')}><Download size={19} /> Simpan PDF</button>
-        <button className="btn" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('share')}><Share2 size={19} /> Kongsi</button>
+        <button className="btn gold grow" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('files')}><Download size={19} /> {t('Simpan PDF', 'Save PDF')}</button>
+        <button className="btn" style={{ minHeight: 54, borderRadius: 27 }} onClick={() => void send('share')}><Share2 size={19} /> {t('Kongsi', 'Share')}</button>
       </div>
     </div>
   );
@@ -73,38 +74,38 @@ export function PrintBook({ bookId }: { bookId?: string }) {
   return (
     <div className="screen">
       <div className="bar">
-        <button className="icon" onClick={close} aria-label="Kembali"><ArrowLeft /></button>
-        <div className="grow"><h2 className="cut">Buku PDF</h2><span className="small soft">{chosen.length} entri</span></div>
+        <button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button>
+        <div className="grow"><h2 className="cut">{t('Buku PDF', 'PDF book')}</h2><span className="small soft">{amount(chosen.length, 'entri', 'entry', 'entries')}</span></div>
       </div>
       <div className="scroll" style={{ paddingBottom: 16 }}>
         {list.length > 1 && <>
-          <h3 style={{ padding: '10px 0' }}>Buku</h3>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{list.map((x) => chip(from === x.id, x.name, () => setFrom(x.id)))}{chip(!from, 'Semua buku', () => setFrom(undefined))}</div>
+          <h3 style={{ padding: '10px 0' }}>{t('Buku', 'Book')}</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{list.map((x) => chip(from === x.id, x.name, () => setFrom(x.id)))}{chip(!from, t('Semua buku', 'All books'), () => setFrom(undefined))}</div>
         </>}
         {months.length > 1 && <>
-          <h3 style={{ padding: '22px 0 10px' }}>Bulan</h3>
+          <h3 style={{ padding: '22px 0 10px' }}>{t('Bulan', 'Months')}</h3>
           <div className="row" style={{ gap: 12 }}>
-            {pick('Dari', a, months, (v) => setRange({ a: v, b: b < v ? v : b }))}
-            {pick('Hingga', b, months.filter((m) => m >= a), (v) => setRange({ a, b: v }))}
+            {pick(t('Dari', 'From'), a, months, (v) => setRange({ a: v, b: b < v ? v : b }))}
+            {pick(t('Hingga', 'To'), b, months.filter((m) => m >= a), (v) => setRange({ a, b: v }))}
           </div>
         </>}
-        <h3 style={{ padding: '22px 0 10px' }}>Masukkan</h3>
+        <h3 style={{ padding: '22px 0 10px' }}>{t('Masukkan', 'Include')}</h3>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {chip(want.photos, 'Gambar', () => setWant({ ...want, photos: !want.photos }))}
-          {chip(want.place, 'Tempat', () => setWant({ ...want, place: !want.place }))}
-          {chip(want.songs, 'Lagu dan suara', () => setWant({ ...want, songs: !want.songs }))}
-          {chip(fav, 'Kegemaran je', () => setFav(!fav))}
+          {chip(want.photos, t('Gambar', 'Photos'), () => setWant({ ...want, photos: !want.photos }))}
+          {chip(want.place, t('Tempat', 'Places'), () => setWant({ ...want, place: !want.place }))}
+          {chip(want.songs, t('Lagu dan suara', 'Songs and voice notes'), () => setWant({ ...want, songs: !want.songs }))}
+          {chip(fav, t('Kegemaran je', 'Favourites only'), () => setFav(!fav))}
         </div>
-        <p className="small soft" style={{ paddingTop: 20 }}>Saiz A5, sedia untuk cetak. Video masuk sebagai gambar.</p>
+        <p className="small soft" style={{ paddingTop: 20 }}>{t('Saiz A5, sedia untuk cetak. Video masuk sebagai gambar.', 'A5 size, ready to print. Videos appear as pictures.')}</p>
       </div>
       <div style={{ flex: 'none', padding: '10px 18px calc(var(--bottom) + 16px)' }}>
         {working ? (
           <div className="card" role="status" style={{ padding: '14px 18px', display: 'grid', gap: 10 }}>
-            <div className="row"><strong className="grow">Tengah susun buku… {Math.round(part * 100)}%</strong><button className="small" style={{ color: 'var(--danger)', padding: 6 }} onClick={cancel}>Batal</button></div>
+            <div className="row"><strong className="grow">{t('Tengah susun buku…', 'Making the book…')} {Math.round(part * 100)}%</strong><button className="small" style={{ color: 'var(--danger)', padding: 6 }} onClick={cancel}>{t('Batal', 'Cancel')}</button></div>
             <div className="meter" style={{ margin: 0 }}><i style={{ width: `${part * 100}%` }} /></div>
-            <span className="small soft">Jangan tutup app dulu.</span>
+            <span className="small soft">{t('Jangan tutup app dulu.', 'Keep the app open for now.')}</span>
           </div>
-        ) : <button className="btn gold wide" style={{ minHeight: 56, borderRadius: 28 }} disabled={!chosen.length} onClick={() => void make()}><BookText size={20} /> Buat buku</button>}
+        ) : <button className="btn gold wide" style={{ minHeight: 56, borderRadius: 28 }} disabled={!chosen.length} onClick={() => void make()}><BookText size={20} /> {t('Buat buku', 'Make the book')}</button>}
       </div>
     </div>
   );

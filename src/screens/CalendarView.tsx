@@ -2,6 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PenLine } from 'luci
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import { DAYS, dayKey, longDate, MONTHS, monthKey, skyCss, weekday } from '../lib/dates';
+import { amount, t } from '../lib/lang';
 import { src } from '../lib/native';
 import { blankEntry, live, open, useApp } from '../lib/store';
 import type { Entry } from '../lib/types';
@@ -60,9 +61,9 @@ export function CalendarView() {
   return (
     <div className="tab">
       <div className="bar calhead">
-        <button className="grow which" onClick={() => setJump(true)} aria-label="Pilih bulan"><h1>{MONTHS[m - 1]} <span className="soft">{y}</span></h1><ChevronDown size={20} /></button>
-        <button className="icon" onClick={() => step(-1)} aria-label="Bulan sebelum"><ChevronLeft /></button>
-        <button className="icon" onClick={() => step(1)} aria-label="Bulan selepas"><ChevronRight /></button>
+        <button className="grow which" onClick={() => setJump(true)} aria-label={t('Pilih bulan', 'Choose a month')}><h1>{MONTHS[m - 1]} <span className="soft">{y}</span></h1><ChevronDown size={20} /></button>
+        <button className="icon" onClick={() => step(-1)} aria-label={t('Bulan sebelum', 'Previous month')}><ChevronLeft /></button>
+        <button className="icon" onClick={() => step(1)} aria-label={t('Bulan selepas', 'Next month')}><ChevronRight /></button>
       </div>
       <div className="week">{DAYS.map((d) => <span key={d}>{d.slice(0, 3)}</span>)}</div>
       <motion.div className="calbox" onPanEnd={(_, i) => Math.abs(i.offset.x) > 60 && Math.abs(i.offset.x) > Math.abs(i.offset.y) * 1.5 && step(i.offset.x < 0 ? 1 : -1)}>
@@ -73,7 +74,7 @@ export function CalendarView() {
               const here = days.get(k);
               const pic = here?.flatMap((e) => e.media).find((x) => x.thumb);
               return (
-                <button key={k} className={`day${here ? ' has' : ''}${k === today ? ' today' : ''}${k > today ? ' later' : ''}${k === day ? ' chosen' : ''}`} onClick={() => tap(k)} aria-label={`${+k.slice(8)} ${MONTHS[m - 1]}${here ? `, ${here.length} entri` : ''}`}>
+                <button key={k} className={`day${here ? ' has' : ''}${k === today ? ' today' : ''}${k > today ? ' later' : ''}${k === day ? ' chosen' : ''}`} onClick={() => tap(k)} aria-label={`${+k.slice(8)} ${MONTHS[m - 1]}${here ? `, ${amount(here.length, 'entri', 'entry', 'entries')}` : ''}`}>
                   {here && (pic ? <img src={src.thumb(pic)} alt="" loading="lazy" decoding="async" /> : <span className="fill" style={{ position: 'absolute', background: skyCss(here[0].at) }} />)}
                   <span>{+k.slice(8)}</span>
                   {here && here.length > 1 && <em>{here.length}</em>}
@@ -83,26 +84,26 @@ export function CalendarView() {
           </motion.div>
         </AnimatePresence>
       </motion.div>
-      <button className="fold" onClick={() => setSmall(!small)} aria-label={small ? 'Tunjuk sebulan' : 'Tunjuk seminggu'}>{small ? <ChevronDown size={20} /> : <ChevronUp size={20} />}</button>
+      <button className="fold" onClick={() => setSmall(!small)} aria-label={small ? t('Tunjuk sebulan', 'Show the whole month') : t('Tunjuk seminggu', 'Show one week')}>{small ? <ChevronDown size={20} /> : <ChevronUp size={20} />}</button>
       <div className="scroll tabbed callist" ref={box}>
         {list.map((e, i) => {
           const k = dayKey(e.at);
           const first = !i || dayKey(list[i - 1].at) !== k;
           return <div key={e.id} data-day={first ? k : undefined} className={k === day ? 'chosen' : ''}><EntryRow e={e} day={first} onClick={() => open({ name: 'entry', id: e.id, list: ids })} /></div>;
         })}
-        {!list.length && <div className="empty" style={{ padding: '26px 20px' }}><p>Belum ada jurnal bulan ni. Tekan satu tarikh untuk mula menulis.</p></div>}
+        {!list.length && <div className="empty" style={{ padding: '26px 20px' }}><p>{t('Belum ada jurnal bulan ni. Tekan satu tarikh untuk mula menulis.', 'Nothing written this month yet. Tap a date to start.')}</p></div>}
       </div>
       <Sheet open={!!empty} close={() => setEmpty(undefined)} title={empty && `${weekday(at)}, ${longDate(at)}`}>
-        <p className="soft" style={{ paddingBottom: 18 }}>Belum ada apa-apa pada hari ni.</p>
+        <p className="soft" style={{ paddingBottom: 18 }}>{t('Belum ada apa-apa pada hari ni.', 'Nothing on this day yet.')}</p>
         <button className="btn gold wide" onClick={() => {
           setEmpty(undefined);
           const now = new Date();
           const d = new Date(at);
           d.setHours(now.getHours(), now.getMinutes());
           open({ name: 'editor', entry: blankEntry(undefined, d.getTime()), isNew: true });
-        }}><PenLine size={18} /> Tulis untuk hari ni</button>
+        }}><PenLine size={18} /> {t('Tulis untuk hari ni', 'Write for this day')}</button>
       </Sheet>
-      <Sheet open={jump} close={() => setJump(false)} title="Pergi ke bulan">
+      <Sheet open={jump} close={() => setJump(false)} title={t('Pergi ke bulan', 'Go to month')}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingBottom: 8 }}>
           {[...new Set([today.slice(0, 7), ...months.keys()])].sort().reverse().map((k) => <button key={k} className={'chip' + (k === month ? ' on' : '')} onClick={() => { setJump(false); go(k); }}>{MONTHS[+k.slice(5) - 1]} {k.slice(0, 4)} <span className="small" style={{ opacity: 0.7 }}>{months.get(k) ?? 0}</span></button>)}
         </div>

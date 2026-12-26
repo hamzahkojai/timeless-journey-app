@@ -2,6 +2,7 @@ import { Maximize2, Music, Pause, Play, Video } from 'lucide-react';
 import { memo, useEffect, useRef, useState } from 'react';
 import { PATTERNS, artSvg } from '../lib/art';
 import { clock, length, skyCss } from '../lib/dates';
+import { amount, t } from '../lib/lang';
 import { src } from '../lib/native';
 import { MOODS } from '../lib/prompts';
 import { silence, toggle, useSound } from '../lib/sound';
@@ -29,7 +30,7 @@ export function StuckBody({ p }: { p: Placed }) {
   return <div className={'photo ' + (p.shape ?? 'print')}><img src={url} alt="" draggable={false} /></div>;
 }
 
-const SHAPES: [PhotoShape, string][] = [['print', 'Polaroid'], ['cut', 'Asal'], ['heart', 'Hati'], ['circle', 'Bulat'], ['stamp', 'Setem']];
+const SHAPES: [PhotoShape, string][] = [['print', 'Polaroid'], ['cut', t('Asal', 'Original')], ['heart', t('Hati', 'Heart')], ['circle', t('Bulat', 'Circle')], ['stamp', t('Setem', 'Stamp')]];
 /** Shown under the page while a photo sticker is chosen. */
 export const ShapeBar = ({ p, set }: { p?: Placed; set: (s: PhotoShape) => void }) =>
   p?.type === 'photo' ? <div className="hscroll shapes">{SHAPES.map(([id, n]) => <button key={id} className={'chip' + ((p.shape ?? 'print') === id ? ' on' : '')} onClick={() => set(id)}>{n}</button>)}</div> : null;
@@ -69,13 +70,13 @@ export const Pic = ({ m, more, onClick }: { m: Media; more?: number; onClick?: (
       {!!more && <span className="more">+{more}</span>}
     </>
   );
-  return onClick ? <button className="pic" onClick={onClick} aria-label={m.kind === 'video' ? 'Video' : m.kind === 'audio' ? 'Suara' : 'Gambar'}>{inner}</button> : <span className="pic">{inner}</span>;
+  return onClick ? <button className="pic" onClick={onClick} aria-label={m.kind === 'video' ? 'Video' : m.kind === 'audio' ? t('Suara', 'Voice') : t('Gambar', 'Photo')}>{inner}</button> : <span className="pic">{inner}</span>;
 };
 
 export const EntryCard = memo(({ e, onClick }: { e: Entry; onClick: () => void }) => {
   const pics = visuals(e);
   const voice = e.media.filter((m) => m.kind === 'audio').length;
-  const extra = [voice && `${voice} suara`, e.songs.length && e.songs[0].title, e.links.length && `${e.links.length} link`].filter(Boolean).join(', ');
+  const extra = [voice && amount(voice, 'suara', 'voice note'), e.songs.length && e.songs[0].title, e.links.length && amount(e.links.length, 'link', 'link')].filter(Boolean).join(', ');
   return (
     <button className="card entry" onClick={onClick}>
       {!!pics.length && (
@@ -91,8 +92,8 @@ export const EntryCard = memo(({ e, onClick }: { e: Entry; onClick: () => void }
           <span style={{ whiteSpace: 'nowrap' }}>{clock(e.at)}</span>
           {e.place?.name && <span className="cut">{e.place.name.split(',')[0]}</span>}
           <span className="grow" />
-          {e.first && <span aria-label="Kali pertama">{e.first.face}</span>}
-          {e.fav && <span aria-label="Kegemaran" style={{ color: 'var(--clay)' }}>♥</span>}
+          {e.first && <span aria-label={t('Kali pertama', 'First time')}>{e.first.face}</span>}
+          {e.fav && <span aria-label={t('Kegemaran', 'Favourite')} style={{ color: 'var(--clay)' }}>♥</span>}
           {e.mood != null && <span aria-label={MOODS[e.mood].name}>{MOODS[e.mood].face}</span>}
         </div>
         {titleOf(e) && <h3 style={{ paddingBottom: 4 }}>{titleOf(e)}</h3>}
@@ -111,7 +112,7 @@ export function VoiceCard({ m, end }: { m: Media; end?: React.ReactNode }) {
   const bars = 34;
   return (
     <div className="song">
-      <button className="icon" style={{ background: 'var(--gold)', color: 'var(--on-gold)' }} onClick={() => toggle(url)} aria-label={on ? 'Berhenti' : 'Main suara'}>
+      <button className="icon" style={{ background: 'var(--gold)', color: 'var(--on-gold)' }} onClick={() => toggle(url)} aria-label={on ? t('Berhenti', 'Pause') : t('Main suara', 'Play voice note')}>
         {on ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
       </button>
       <div className="grow wave" aria-hidden="true">
@@ -140,7 +141,7 @@ export function Hero({ e, onMedia, children }: { e: Entry; onMedia?: (m: Media) 
       {!!pics.length && (
         <div className="slides" ref={slides} onScroll={(ev) => setAt(Math.round(ev.currentTarget.scrollLeft / ev.currentTarget.clientWidth))}>
           {pics.map((m, i) => (
-            <button key={m.id} className="slide" onClick={() => onMedia?.(m)} aria-label={m.kind === 'video' ? 'Main video' : 'Gambar'}>
+            <button key={m.id} className="slide" onClick={() => onMedia?.(m)} aria-label={m.kind === 'video' ? t('Main video', 'Play video') : t('Gambar', 'Photo')}>
               {Math.abs(i - at) < 2 && (
                 <>
                   <img className="blur" src={src.thumb(m)} alt="" />
@@ -155,7 +156,7 @@ export function Hero({ e, onMedia, children }: { e: Entry; onMedia?: (m: Media) 
       )}
       {!pics.length && !children && <Stuck items={e.stickers} />}
       {children}
-      {children && onMedia && pics[at] && <button className="icon open" onClick={() => onMedia(pics[at])} aria-label={pics[at].kind === 'video' ? 'Main video' : 'Besarkan gambar'}>{pics[at].kind === 'video' ? <Play size={20} fill="currentColor" /> : <Maximize2 size={19} />}</button>}
+      {children && onMedia && pics[at] && <button className="icon open" onClick={() => onMedia(pics[at])} aria-label={pics[at].kind === 'video' ? t('Main video', 'Play video') : t('Besarkan gambar', 'Enlarge photo')}>{pics[at].kind === 'video' ? <Play size={20} fill="currentColor" /> : <Maximize2 size={19} />}</button>}
       {pics.length > 1 && pics.length < 13 && <div className="dots">{pics.map((m, i) => <i key={m.id} className={i === at ? 'on' : ''} />)}</div>}
       {pics.length >= 13 && <span className="pic" style={{ position: 'static' }}><span className="tag">{at + 1}/{pics.length}</span></span>}
     </div>

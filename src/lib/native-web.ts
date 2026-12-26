@@ -2,6 +2,7 @@ import { WebPlugin } from '@capacitor/core';
 import exifr from 'exifr';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import type { Staged } from './convert';
+import type { Lang } from './lang';
 import { newId, webFiles, type AutoBackup, type GalleryItem, type JournalNative, type PhoneSong } from './native';
 import type { Kind } from './types';
 import type { RawMedia } from './when';
@@ -338,6 +339,15 @@ export class JournalWeb extends WebPlugin implements JournalNative {
   }
   async fingerprint() {
     return { ok: false };
+  }
+  async language(): Promise<{ lang: Lang }> {
+    return { lang: (localStorage.getItem('lang') ?? (/^(ms|id)/.test(navigator.language) ? 'ms' : 'en')) as Lang };
+  }
+  async setLanguage(o: { lang: Lang }) {
+    localStorage.setItem('lang', o.lang);
+  }
+  async freshStart() {
+    return { fresh: true };
   }
   async takeLaunch() {
     return {};

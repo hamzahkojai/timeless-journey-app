@@ -2,6 +2,7 @@ import { ArrowLeft, BookOpen, ChevronRight, Disc3, ExternalLink, SkipBack, SkipF
 import { animate, AnimatePresence, motion, useMotionValue, useMotionValueEvent, useTransform, type MotionValue, type PanInfo } from 'motion/react';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { longDate } from '../lib/dates';
+import { amount, t } from '../lib/lang';
 import { native } from '../lib/native';
 import { discs, type Disc } from '../lib/songs';
 import { play, silence, useSound } from '../lib/sound';
@@ -36,7 +37,7 @@ function CoverAt({ disc, i, pos, onTap }: { disc: Disc; i: number; pos: MotionVa
   const x = useTransform(pos, (p) => (i - p) * STEP + near(p) * 30);
   const scale = useTransform(pos, (p) => 1 - Math.abs(near(p)) * 0.34);
   const rotateY = useTransform(pos, (p) => near(p) * -20);
-  return <motion.button className="covercard" style={{ x, scale, rotateY }} onClick={onTap} aria-label={`Main ${disc.song.title}`}><Art url={artOf(disc.song)} /></motion.button>;
+  return <motion.button className="covercard" style={{ x, scale, rotateY }} onClick={onTap} aria-label={t(`Main ${disc.song.title}`, `Play ${disc.song.title}`)}><Art url={artOf(disc.song)} /></motion.button>;
 }
 
 /** Every song in the journal as a record. Tapping one takes it out and plays it, and leads back to its entries. */
@@ -131,13 +132,13 @@ export function SongShelf() {
   return (
     <div className="screen rack" style={{ '--tint': tint } as CSSProperties}>
       <div className="bar">
-        <button className="icon" onClick={close} aria-label="Kembali"><ArrowLeft /></button><h2 className="grow">Rak lagu</h2>
-        {list.length > 0 && <span className="small soft" style={{ paddingRight: 8 }}>{list.length} lagu</span>}
+        <button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button><h2 className="grow">{t('Rak lagu', 'Record shelf')}</h2>
+        {list.length > 0 && <span className="small soft" style={{ paddingRight: 8 }}>{amount(list.length, 'lagu', 'song')}</span>}
       </div>
       {!shown || !song ? (
         <div className="empty" style={{ margin: 'auto 0' }}>
-          <Disc3 size={54} /><h2>Rak ni masih kosong</h2><p>Setiap lagu yang kau letak dalam entri akan jadi satu piring hitam kat sini.</p>
-          <button className="btn gold" onClick={() => begin('write').catch(fail)}>Tulis entri</button>
+          <Disc3 size={54} /><h2>{t('Rak ni masih kosong', 'This shelf is still empty')}</h2><p>{t('Setiap lagu yang kau letak dalam entri akan jadi satu piring hitam kat sini.', 'Every song you add to an entry becomes a record here.')}</p>
+          <button className="btn gold" onClick={() => begin('write').catch(fail)}>{t('Tulis entri', 'Write an entry')}</button>
         </div>
       ) : (
         <>
@@ -151,22 +152,22 @@ export function SongShelf() {
           <div className="rackinfo">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={(up ? 'up' : '') + shown.key} className={up ? 'told' : 'told idle'} initial={{ opacity: 0, y: up ? 22 : 6 }} animate={{ opacity: 1, y: 0, transition: { delay: up ? 0.7 : 0, duration: up ? 0.45 : 0.18, ease } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
-                {up && <p className="singer">{song.artist ?? 'Lagu sendiri'}</p>}
+                {up && <p className="singer">{song.artist ?? t('Lagu sendiri', 'My own song')}</p>}
                 <h1>{song.title}</h1>
-                {!up && <p className="soft cut">{song.artist ?? 'Lagu sendiri'}</p>}
-                <p className="small soft">{shown.entries.length > 1 ? `Dalam ${shown.entries.length} entri, terbaru ${longDate(shown.entries[0].at)}` : `Dari entri ${longDate(shown.entries[0].at)}`}</p>
+                {!up && <p className="soft cut">{song.artist ?? t('Lagu sendiri', 'My own song')}</p>}
+                <p className="small soft">{shown.entries.length > 1 ? t(`Dalam ${shown.entries.length} entri, terbaru ${longDate(shown.entries[0].at)}`, `In ${shown.entries.length} entries, latest ${longDate(shown.entries[0].at)}`) : t(`Dari entri ${longDate(shown.entries[0].at)}`, `From ${longDate(shown.entries[0].at)}`)}</p>
               </motion.div>
             </AnimatePresence>
             {up ? (
               <motion.div className="row rackplay" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.85, duration: 0.4, ease }}>
-                <button className="icon" disabled={at === 0} onClick={() => pick(at - 1)} aria-label="Lagu sebelum"><SkipBack size={21} fill="currentColor" /></button>
-                {url ? <PlayButton url={url} start={song.start} /> : <span className="small soft">Tak ada bunyi</span>}
-                <button className="icon" disabled={at === last} onClick={() => pick(at + 1)} aria-label="Lagu lepas ni"><SkipForward size={21} fill="currentColor" /></button>
+                <button className="icon" disabled={at === 0} onClick={() => pick(at - 1)} aria-label={t('Lagu sebelum', 'Previous song')}><SkipBack size={21} fill="currentColor" /></button>
+                {url ? <PlayButton url={url} start={song.start} /> : <span className="small soft">{t('Tak ada bunyi', 'No sound')}</span>}
+                <button className="icon" disabled={at === last} onClick={() => pick(at + 1)} aria-label={t('Lagu lepas ni', 'Next song')}><SkipForward size={21} fill="currentColor" /></button>
                 <span className="grow" />
-                {song.url && <button className="icon" aria-label="Buka lagu penuh" onClick={() => native.openLink({ url: song.url! }).catch(fail)}><ExternalLink size={19} /></button>}
-                <button className="btn gold small" onClick={() => (up.entries.length > 1 ? setChoose(true) : visit(up.entries[0], up))}><BookOpen size={17} /> Buka entri</button>
+                {song.url && <button className="icon" aria-label={t('Buka lagu penuh', 'Open the full song')} onClick={() => native.openLink({ url: song.url! }).catch(fail)}><ExternalLink size={19} /></button>}
+                <button className="btn gold small" onClick={() => (up.entries.length > 1 ? setChoose(true) : visit(up.entries[0], up))}><BookOpen size={17} /> {t('Buka entri', 'Open entry')}</button>
               </motion.div>
-            ) : <p className="small soft hint">Tekan satu piring untuk dengar</p>}
+            ) : <p className="small soft hint">{t('Tekan satu piring untuk dengar', 'Tap a record to listen')}</p>}
           </div>
 
           <div className="records">
@@ -183,9 +184,9 @@ export function SongShelf() {
           </div>
         </>
       )}
-      <Sheet open={choose && !!up} close={() => setChoose(false)} title="Lagu ni ada dalam">
+      <Sheet open={choose && !!up} close={() => setChoose(false)} title={t('Lagu ni ada dalam', 'This song is in')}>
         {up?.entries.map((e) => (
-          <button key={e.id} className="option" onClick={() => visit(e, up)}><span className="grow"><strong>{heading(e) || 'Tanpa tajuk'}</strong><br /><span className="small soft">{longDate(e.at)}</span></span><ChevronRight size={20} /></button>
+          <button key={e.id} className="option" onClick={() => visit(e, up)}><span className="grow"><strong>{heading(e) || t('Tanpa tajuk', 'Untitled')}</strong><br /><span className="small soft">{longDate(e.at)}</span></span><ChevronRight size={20} /></button>
         ))}
       </Sheet>
     </div>

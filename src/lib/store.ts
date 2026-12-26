@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { dayKey } from './dates';
+import { firstName } from './firsts';
+import { amount, t } from './lang';
 import { ALL_PROMPTS, answered, unanswered } from './prompts';
 import { promptsFrom, timesOf } from './remind';
 import { message, native, newId, setBase } from './native';
@@ -51,6 +53,8 @@ interface State {
 const defaults: Settings = {
   name: '', theme: 'dark', font: 'sans', autoPlace: false, reminder: { on: false, hour: 21, minute: 0 }, myPrompts: [], myStickers: [],
 };
+/** The two books that everyone starts with, in Malay and in English. */
+export const BOOKS: [ms: string, en: string][] = [['Kenangan', 'Memories'], ['Harian', 'Everyday']];
 const cover = (color: string, pattern: string): Cover => ({ color, pattern, items: [] });
 
 export const useApp = create<State>(() => ({ ready: false, entries: {}, books: {}, folders: {}, items: {}, letters: {}, settings: defaults, tab: 'shelf', stack: [] }));
@@ -126,7 +130,7 @@ export async function load() {
   const books = byId(parse<Book>(r.books));
   if (!Object.keys(books).length) {
     const now = Date.now();
-    for (const [i, [name, color, pattern]] of [['Kenangan', '#b9583f', 'compass'], ['Harian', '#2c5c93', 'waves']].entries()) {
+    for (const [i, [name, color, pattern]] of [[t(...BOOKS[0]), '#b9583f', 'compass'], [t(...BOOKS[1]), '#2c5c93', 'waves']].entries()) {
       const b: Book = { id: newId(), name, cover: cover(color, pattern), createdAt: now + i, updatedAt: now };
       books[b.id] = b;
       await native.saveDoc({ type: 'book', id: b.id, json: JSON.stringify(b) });
@@ -180,7 +184,7 @@ export async function dropFiles(files: string[]) {
 export async function trashEntry(id: string) {
   const e = get().entries[id];
   await saveEntry({ ...e, deletedAt: Date.now() });
-  toast('Entri dibuang', { label: 'Batal', run: () => void restoreEntry(id).catch(fail) });
+  toast(t('Entri dibuang', 'Entry moved to the trash'), { label: t('Batal', 'Undo'), run: () => void restoreEntry(id).catch(fail) });
 }
 /** Puts entries in another book. Everything else about them stays as it was. */
 export async function moveEntries(ids: string[], to: string) {
@@ -194,8 +198,8 @@ export async function moveEntries(ids: string[], to: string) {
   for (const id of ids) await put(id, to);
   const moved = Object.entries(from);
   if (!moved.length) return;
-  toast(`${moved.length} entri dipindahkan ke ${get().books[to].name}`, {
-    label: 'Batal',
+  toast(t(`${moved.length} entri dipindahkan ke ${get().books[to].name}`, `${amount(moved.length, '', 'entry', 'entries')} moved to ${get().books[to].name}`), {
+    label: t('Batal', 'Undo'),
     run: () => void (async () => { for (const [id, book] of moved) await put(id, book); })().catch(fail),
   });
 }
@@ -291,6 +295,6 @@ export const live = (entries: Record<string, Entry>, bookId?: string) =>
 export const visuals = (e: Entry) => e.media.filter((m) => m.kind !== 'audio');
 export const isEmpty = (e: Entry) => !e.text.trim() && !e.title?.trim() && !e.media.length && !e.songs.length && !e.links.length && !e.stickers.length && !e.first;
 /** The writer's own title, or else the question the entry answers. */
-export const titleOf = (e: Entry) => e.title?.trim() || e.prompt || e.first?.name;
+export const titleOf = (e: Entry) => e.title?.trim() || e.prompt || (e.first && firstName(e.first));
 export const heading = (e: Entry) => titleOf(e) || e.text.trim().split('\n')[0].slice(0, 90);
 export type { Media };

@@ -4,7 +4,7 @@ Jurnal harian untuk Android: gambar, video, suara, lagu, stiker, lokasi dan soal
 
 ## Download
 
-**[Download Timeless Journey 1.16 (APK, 16 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey-1.16.apk)**
+**[Download Timeless Journey 1.21 (APK, 17 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
 
 Untuk Android 10 ke atas. iPhone tak boleh.
 
@@ -14,8 +14,11 @@ Untuk Android 10 ke atas. iPhone tak boleh.
 
 Jurnal kau disimpan dalam phone kau sendiri. Buat backup dalam Tetapan sebelum buang app atau tukar phone.
 
+Dah ada versi lama? Pasang je versi baru atas app tu, jurnal kau tak hilang. Link di atas sentiasa bagi versi terbaru.
+
 ## Apa yang ada
 
+- **Animasi pembukaan 3D.** Jurnal terbuka jadi dunia kertas bila app dibuka dari ikon. Tekan skrin untuk langkau. Tak dimainkan bila app dibuka dari widget, notifikasi atau app lain.
 - **Rak buku.** Banyak buku, setiap satu dengan kulit yang boleh dihias: warna, corak, gambar, tulisan dan stiker.
 - **Buku ring 3D.** Setiap entri jadi dua muka scrapbook: gambar di kiri, cerita di kanan. Page melengkung ikut jari, berkipas bila slider ditarik, dan kulitnya boleh ditutup. Dilukis dengan WebGL2 (`src/lib/binder.ts`, `leafart.ts`, `bend.ts`); telefon yang tak boleh WebGL2 dapat paparan kad kipas yang lama.
 - **Lagu.** Dimainkan sebagai vinil, CD, kaset atau album.
@@ -37,6 +40,7 @@ Jurnal kau disimpan dalam phone kau sendiri. Buat backup dalam Tetapan sebelum b
 - **Pindahkan entri** ke buku lain, banyak sekali gus, dan boleh batalkan.
 - **Umur keluarga** di skrin utama, **kali pertama** (milestone), dan **widget** dengan gambar kenangan dan soalan hari ini.
 - **Kunci PIN dan cap jari, peringatan menulis (sekali sehari atau setiap beberapa jam), tema siang dan malam.** PIN menutup skrin app, tetapi tidak menyulitkan fail.
+- **English atau Bahasa Malaysia.** Dipilih masa app pertama kali dibuka, atau dalam Tetapan. Semua skrin, widget dan notifikasi ikut. Setiap ayat ditulis berpasangan: `t('Simpan', 'Save')` dari `src/lib/lang.ts`, dan `Words.t` dalam kod Android.
 
 ## Struktur
 

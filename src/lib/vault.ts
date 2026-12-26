@@ -1,3 +1,4 @@
+import { t } from './lang';
 import { native, newId } from './native';
 import { folderFor, hostOf, oembed, readHead, REST, STARTERS } from './sort';
 import { dropFiles, open, replace, saveSettings, toast, useApp } from './store';
@@ -64,7 +65,7 @@ async function put(n: New, folderId?: string) {
 }
 const tell = (i: Item, n = 1) => {
   const f = get().folders[i.folderId];
-  toast(n > 1 ? `${n} gambar masuk dalam ${f.name}.` : `Masuk dalam ${f.name}.`, { label: 'Buka', run: () => showFolder(f.id) });
+  toast(n > 1 ? t(`${n} gambar masuk dalam ${f.name}.`, `${n} photos saved in ${f.name}.`) : t(`Masuk dalam ${f.name}.`, `Saved in ${f.name}.`), { label: t('Buka', 'Open'), run: () => showFolder(f.id) });
 };
 export const showFolder = (id: string) => {
   const top = get().stack.at(-1);
@@ -75,7 +76,7 @@ export const showFolder = (id: string) => {
 export async function keepLink(url: string, title?: string, folderId?: string) {
   const twin = Object.values(get().items).find((i) => i.url === url);
   if (twin) {
-    toast(`Link ni dah ada dalam ${get().folders[twin.folderId]?.name ?? 'simpanan'}.`, { label: 'Buka', run: () => showFolder(twin.folderId) });
+    toast(t(`Link ni dah ada dalam ${get().folders[twin.folderId]?.name ?? t('simpanan', 'your saved things')}.`, `This link is already in ${get().folders[twin.folderId]?.name ?? t('simpanan', 'your saved things')}.`), { label: t('Buka', 'Open'), run: () => showFolder(twin.folderId) });
     return twin;
   }
   const i = await put({ kind: 'link', url, title }, folderId);

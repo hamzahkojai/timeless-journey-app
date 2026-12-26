@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { animate, motion, useMotionValue } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { t } from '../lib/lang';
 import { src } from '../lib/native';
 import type { Media } from '../lib/types';
 import { Film } from './Film';
@@ -103,7 +104,7 @@ export function Viewer<T extends Shown>({ all, first, play, close, find = own, t
           </div>
         ))}
       </div>
-      <div className="float"><button className="icon" onClick={close} aria-label="Tutup"><X /></button><span className="grow" />{total > 1 && <span className="count">{at + 1} / {total}</span>}</div>
+      <div className="float"><button className="icon" onClick={close} aria-label={t('Tutup', 'Close')}><X /></button><span className="grow" />{total > 1 && <span className="count">{at + 1} / {total}</span>}</div>
       {foot && all[at] && <div className="foot">{foot(all[at])}</div>}
     </motion.div>
   );

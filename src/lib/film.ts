@@ -1,6 +1,7 @@
 import logo from '../assets/icon.webp';
 import { backdrop, cover, date, DISPLAY, fit, GOLD, loadPhoto, SERIF, WIDTH, write } from './card';
 import { MONTHS, monthKey } from './dates';
+import { amount, t } from './lang';
 import { native, src } from './native';
 import { heading, live, visuals } from './store';
 import type { Entry, Media, Song } from './types';
@@ -86,7 +87,7 @@ function centre(c: Ctx, text: string, font: string, color: string, y: number) {
 
 function opening(c: Ctx, month: string, photo: HTMLImageElement | undefined, time: number) {
   backdrop(c, look(photo ? [photo] : [], time), H, 0.42);
-  centre(c, 'Rekap', `500 72px ${SERIF}`, '#ffffffe0', H / 2 - 150);
+  centre(c, t('Rekap', 'Recap'), `500 72px ${SERIF}`, '#ffffffe0', H / 2 - 150);
   centre(c, MONTHS[+month.slice(5) - 1], `800 168px ${DISPLAY}`, GOLD, H / 2);
   centre(c, month.slice(0, 4), `700 76px ${DISPLAY}`, '#fff', H / 2 + 150);
 }
@@ -95,10 +96,10 @@ async function ending(c: Ctx, entries: Entry[], photo: HTMLImageElement | undefi
   backdrop(c, look(photo ? [photo] : [], entries[0].at), H, 0.55);
   const pics = entries.flatMap(visuals);
   const films = pics.filter((m) => m.kind === 'video').length;
-  const lines = [[entries.length, 'entri'], [pics.length - films, 'gambar'], [films, 'video'], [new Set(entries.map((e) => e.place?.name).filter(Boolean)).size, 'tempat']].filter(([n]) => n);
+  const lines = ([[entries.length, 'entri', 'entry', 'entries'], [pics.length - films, 'gambar', 'photo'], [films, 'video', 'video'], [new Set(entries.map((e) => e.place?.name).filter(Boolean)).size, 'tempat', 'place']] as [number, string, string, string?][]).filter(([n]) => n);
   let y = H / 2 - lines.length * 85 - 60;
-  for (const [n, name] of lines) {
-    centre(c, `${n} ${name}`, `800 92px ${DISPLAY}`, name === 'entri' ? GOLD : '#fff', y);
+  for (const [n, ms, one, many] of lines) {
+    centre(c, amount(n, ms, one, many), `800 92px ${DISPLAY}`, ms === 'entri' ? GOLD : '#fff', y);
     y += 150;
   }
   const mark = await loadPhoto(logo);

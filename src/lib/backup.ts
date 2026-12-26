@@ -1,5 +1,6 @@
 import { Files, fromDayOne, fromJourney, type Foreign, type Staged } from './convert';
 import { dayKey } from './dates';
+import { amount, t } from './lang';
 import { native, newId } from './native';
 import { live, newBook, saveSettings, toast, useApp } from './store';
 import { tellPhone } from './letters';
@@ -13,13 +14,13 @@ export async function exportAll() {
   const n = live(s.entries).length;
   const stamp = new Date();
   const manifest = { app: 'timeless-journey', version: 1, exportedAt: stamp.toISOString(), entries: Object.keys(s.entries).length, books: Object.keys(s.books).length };
-  busy('Menyediakan backup');
+  busy(t('Menyediakan backup', 'Preparing backup'));
   try {
     const time = `${String(stamp.getHours()).padStart(2, '0')}${String(stamp.getMinutes()).padStart(2, '0')}`;
     const r = await native.exportBackup({ name: `timeless-journey-${dayKey(stamp.getTime())}-${time}.zip`, manifest: JSON.stringify(manifest, null, 2) });
     if (!r.files) return;
     await saveSettings({ lastBackup: Date.now() });
-    toast(`Backup siap dan dah disemak: ${n} entri.`);
+    toast(t(`Backup siap dan dah disemak: ${n} entri.`, `Backup done and checked: ${amount(n, '', 'entry', 'entries')}.`));
   } finally {
     useApp.setState({ busy: undefined });
   }
@@ -47,13 +48,13 @@ async function readJson(files: Staged[]) {
     const part = files.slice(i, i + 100);
     const { texts } = await native.readStaged({ ids: part.map((f) => f.id) });
     texts.forEach((t, k) => out.push({ file: part[k], json: parse(t) }));
-    busy('Membaca entri', i + part.length, files.length);
+    busy(t('Membaca entri', 'Reading entries'), i + part.length, files.length);
   }
   return out;
 }
 
 export async function importAll(): Promise<ImportResult | undefined> {
-  busy('Membuka fail backup');
+  busy(t('Membuka fail backup', 'Opening the backup file'));
   try {
     const { files } = await native.openBackup();
     if (!files) return undefined;
@@ -69,7 +70,7 @@ export async function importAll(): Promise<ImportResult | undefined> {
       const read = (bookId: string, f: Files) => journey.map((d) => fromJourney(d.json, f, bookId)).filter((x): x is Foreign => !!x);
       return await adopt('Journey', files, [{ name: 'Journey', read }]);
     }
-    throw new Error('Format fail ni belum dikenali. Guna ZIP daripada Timeless Journey, Journey atau Day One.');
+    throw new Error(t('Format fail ni belum dikenali. Guna ZIP daripada Timeless Journey, Journey atau Day One.', 'This file type isn\'t supported. Use a ZIP from Timeless Journey, Journey or Day One.'));
   } finally {
     await native.clearStaged().catch(() => {});
     useApp.setState({ busy: undefined });
@@ -80,7 +81,7 @@ export async function importAll(): Promise<ImportResult | undefined> {
 async function restore(files: Staged[], docs: { file: Staged; json: any }[]): Promise<ImportResult> {
   const media = files.filter((f) => /^media\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(f.name));
   for (const [i, f] of media.entries()) {
-    busy('Memulangkan gambar dan video', i + 1, media.length);
+    busy(t('Memulangkan gambar dan video', 'Restoring photos and videos'), i + 1, media.length);
     await native.adoptStaged({ staged: f.id, file: f.name.slice(6) });
   }
   const s = useApp.getState();
@@ -104,7 +105,7 @@ async function restore(files: Staged[], docs: { file: Staged; json: any }[]): Pr
   const entries = { ...s.entries };
   const have = new Set(media.map((f) => f.name.slice(6)));
   for (const [i, e] of list.entries()) {
-    busy('Memulangkan entri', i + 1, list.length);
+    busy(t('Memulangkan entri', 'Restoring entries'), i + 1, list.length);
     r.missing += e.media.filter((m) => !have.has(m.file)).length;
     const old = entries[e.id];
     if (old && old.updatedAt >= e.updatedAt) {
@@ -157,7 +158,7 @@ async function adopt(from: string, files: Staged[], sources: { name: string; rea
     const book = known ?? (await newBook(src.name));
     const added: Record<string, Entry> = {};
     for (const [i, f] of list.entries()) {
-      busy(`Memindahkan entri ${from}`, i + 1, list.length);
+      busy(t(`Memindahkan entri ${from}`, `Bringing in ${from} entries`), i + 1, list.length);
       const media: Media[] = [];
       for (const { staged } of f.files) {
         const ext = staged.name.match(/\.[a-z0-9]{1,8}$/i)?.[0].toLowerCase() ?? '';

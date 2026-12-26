@@ -2,6 +2,7 @@ import { ArrowLeft, ImagePlus, Sticker, Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { bringIn } from '../lib/add';
 import { COLORS, PATTERNS } from '../lib/art';
+import { t } from '../lib/lang';
 import { newId } from '../lib/native';
 import { pickFromGallery } from '../lib/start';
 import { close, dropFiles, fail, saveBook, useApp } from '../lib/store';
@@ -19,7 +20,7 @@ export function CoverEditor({ bookId }: { bookId: string }) {
   const added = useRef<string[]>([]);
   const leave = async () => {
     if (JSON.stringify(c) !== JSON.stringify(book.cover)) {
-      const how = await ask({ title: 'Simpan kulit buku?', options: [{ id: 'save', label: 'Simpan', strong: true }, { id: 'drop', label: 'Buang perubahan' }] });
+      const how = await ask({ title: t('Simpan kulit buku?', 'Save the cover?'), options: [{ id: 'save', label: t('Simpan', 'Save'), strong: true }, { id: 'drop', label: t('Buang perubahan', 'Discard changes') }] });
       if (!how) return;
       if (how === 'save') return void save();
     }
@@ -37,9 +38,9 @@ export function CoverEditor({ bookId }: { bookId: string }) {
   return (
     <div className="screen">
       <div className="bar">
-        <button className="icon" onClick={leave} aria-label="Kembali"><ArrowLeft /></button>
+        <button className="icon" onClick={leave} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button>
         <h2 className="grow cut">{book.name}</h2>
-        <button className="btn gold small" onClick={save}>Simpan</button>
+        <button className="btn gold small" onClick={save}>{t('Simpan', 'Save')}</button>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: 'grid', placeItems: 'center', padding: '10px 0 22px', containerType: 'size' }}>
         <div className="book" style={{ width: 'min(68cqw, 72cqh)', boxShadow: '18px 22px 44px -10px #000a' }}>
@@ -52,13 +53,13 @@ export function CoverEditor({ bookId }: { bookId: string }) {
       </div>
       <div style={{ background: 'var(--deep)', padding: '16px 0 calc(var(--bottom) + 16px)', display: 'grid', gap: 14, borderTop: '1px solid var(--line)' }}>
         <div className="hscroll" style={{ padding: '0 18px' }}>
-          <button className="chip on" onClick={() => setPicking(true)}><Sticker size={16} /> Stiker</button>
-          <button className="chip" onClick={photo}><ImagePlus size={16} /> Gambar kulit</button>
-          {c.photo && <button className="chip" onClick={() => setC((x) => ({ ...x, photo: undefined }))}><Undo2 size={16} /> Buang gambar</button>}
+          <button className="chip on" onClick={() => setPicking(true)}><Sticker size={16} /> {t('Stiker', 'Stickers')}</button>
+          <button className="chip" onClick={photo}><ImagePlus size={16} /> {t('Gambar kulit', 'Cover photo')}</button>
+          {c.photo && <button className="chip" onClick={() => setC((x) => ({ ...x, photo: undefined }))}><Undo2 size={16} /> {t('Buang gambar', 'Remove photo')}</button>}
         </div>
         <ShapeBar p={c.items.find((x) => x.id === chosen)} set={(shape) => setC((x) => ({ ...x, items: x.items.map((y) => (y.id === chosen ? { ...y, shape } : y)) }))} />
         <div className="hscroll" style={{ padding: '4px 18px' }}>
-          {COLORS.map((x) => <button key={x} aria-label={`Warna ${x}`} onClick={() => setC({ ...c, color: x })} style={{ flex: 'none', width: 40, height: 40, borderRadius: 20, background: x, boxShadow: c.color === x ? '0 0 0 3px var(--deep), 0 0 0 5.5px var(--gold)' : 'inset 0 0 0 1px #fff3' }} />)}
+          {COLORS.map((x) => <button key={x} aria-label={t(`Warna ${x}`, `Colour ${x}`)} onClick={() => setC({ ...c, color: x })} style={{ flex: 'none', width: 40, height: 40, borderRadius: 20, background: x, boxShadow: c.color === x ? '0 0 0 3px var(--deep), 0 0 0 5.5px var(--gold)' : 'inset 0 0 0 1px #fff3' }} />)}
         </div>
         {!c.photo && <div className="hscroll" style={{ padding: '0 18px' }}>
           {Object.entries(PATTERNS).map(([id, p]) => <button key={id} className={'chip' + (c.pattern === id ? ' on' : '')} onClick={() => setC({ ...c, pattern: id })}>{p.name}</button>)}

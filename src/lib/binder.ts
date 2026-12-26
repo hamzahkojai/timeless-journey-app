@@ -1,4 +1,4 @@
-import { reach, turned } from './bend';
+import { pageWidth, reach, turned } from './bend';
 import { HOLES, OUT, OVER } from './leafart';
 
 /** Draws the ring binder with WebGL: paper that bends as it turns, rings, covers and shadows. One unit is the width of a page. */
@@ -184,8 +184,8 @@ export class Binder {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const lift = Math.min(1, Math.max(0, (fan - 1) / 2.4)), open = turned(0, now);
     const ease = open * open * (3 - 2 * open);
-    const wide = Math.min(width / 2.27, height / (h + 0.2)), one = Math.min(width / 1.35, height / (h + 0.24), wide * 1.3);
-    const px = (one + (wide - one) * ease) * (1 - 0.13 * lift);
+    const size = pageWidth(width, height, h);
+    const px = (size.closed + (size.open - size.closed) * ease) * (1 - 0.13 * lift);
     const tilt = 0.1 + 0.36 * lift;
     const cam = [(px * 2) / width, (px * 2) / height, 4.6, -0.5 * (1 - ease)];
     const lean = [Math.cos(tilt), Math.sin(tilt)];

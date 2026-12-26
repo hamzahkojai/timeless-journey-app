@@ -103,7 +103,7 @@ public class LetterReceiver extends BroadcastReceiver {
 
     private static void show(Context ctx, JSONObject l) throws JSONException {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Surat untuk masa depan", NotificationManager.IMPORTANCE_DEFAULT));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, Words.t("Surat untuk masa depan", "Letters to the future"), NotificationManager.IMPORTANCE_DEFAULT));
         String id = l.getString("id");
         Intent open = new Intent(ctx, MainActivity.class).setAction("letter").putExtra("id", id);
         PendingIntent tap = PendingIntent.getActivity(ctx, id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

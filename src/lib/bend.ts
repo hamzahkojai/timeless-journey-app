@@ -27,6 +27,19 @@ export function reach(t: number, curl: number) {
   return { lo, hi, top };
 }
 
+/** The height of a page for a width of 1: the shape of the room there is, within reason. */
+export const shape = (w: number, h: number) => clamp(h / (w / 2.27) - 0.2, 1.22, 1.85);
+/** How wide a page is, with the book open and with it closed. */
+export function pageWidth(w: number, h: number, tall: number) {
+  const open = Math.min(w / 2.27, h / (tall + 0.2));
+  return { open, closed: Math.min(w / 1.35, h / (tall + 0.24), open * 1.3) };
+}
+/** Where the front cover of the closed book lies on a canvas. */
+export function closedBox(w: number, h: number) {
+  const tall = shape(w, h), px = pageWidth(w, h, tall).closed, high = (tall + 0.072) * px;
+  return { x: w / 2 - px * 0.5, y: (h - high) / 2, w: px * 1.056, h: high };
+}
+
 /** The page to stop at when the finger lets go. A quick flick always turns one, and a hard one a few. */
 export function landing(from: number, now: number, speed: number, last: number) {
   let to = Math.round(now + clamp(speed * 0.16, -3, 3));

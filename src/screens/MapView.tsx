@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '../lib/lang';
 import { src } from '../lib/native';
 import { live, open, useApp } from '../lib/store';
 import type { Entry } from '../lib/types';
@@ -46,11 +47,11 @@ export function MapView() {
 
   return (
     <div className="tab">
-      <div className="head"><h1>Peta</h1></div>
+      <div className="head"><h1>{t('Peta', 'Map')}</h1></div>
       {placed.length ? <div ref={box} style={{ flex: 1, marginBottom: 'calc(var(--bottom) + 72px)', zIndex: 0 }} /> : (
-        <div className="empty"><h2>Peta masih kosong</h2><p>Gambar yang ada lokasi akan muncul di sini, di tempat ia diambil.</p></div>
+        <div className="empty"><h2>{t('Peta masih kosong', 'The map is still empty')}</h2><p>{t('Gambar yang ada lokasi akan muncul di sini, di tempat ia diambil.', 'Photos with a location will show up here, where they were taken.')}</p></div>
       )}
-      <Sheet open={!!here} close={() => setHere(undefined)} title={here?.[0].place?.name?.split(',')[0] ?? 'Di sini'}>
+      <Sheet open={!!here} close={() => setHere(undefined)} title={here?.[0].place?.name?.split(',')[0] ?? t('Di sini', 'Here')}>
         {here?.map((e) => <EntryCard key={e.id} e={e} onClick={() => { setHere(undefined); open({ name: 'entry', id: e.id, list: here.map((x) => x.id) }); }} />)}
       </Sheet>
     </div>

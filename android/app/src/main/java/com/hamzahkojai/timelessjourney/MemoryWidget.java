@@ -29,6 +29,7 @@ public class MemoryWidget extends AppWidgetProvider {
     static final String PREFS = "widget";
     private static final String SHUFFLE = "shuffle";
     private static final String[] MONTHS = { "Jan", "Feb", "Mac", "Apr", "Mei", "Jun", "Jul", "Ogos", "Sep", "Okt", "Nov", "Dis" };
+    private static final String[] MONTHS_EN = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
     static final class Memory {
 
@@ -72,14 +73,23 @@ public class MemoryWidget extends AppWidgetProvider {
         try {
             v = view(ctx, fresh);
         } catch (Exception | OutOfMemoryError e) {
-            v = new RemoteViews(ctx.getPackageName(), R.layout.widget_memory);
+            v = blank(ctx);
         }
         AppWidgetManager.getInstance(ctx).updateAppWidget(new ComponentName(ctx, MemoryWidget.class), v);
     }
 
+    /** The home screen fills in a layout's own words in the language of the phone, so each is set here. */
+    private static RemoteViews blank(Context ctx) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_memory);
+        Context in = Words.in(ctx);
+        v.setTextViewText(R.id.ask_name, in.getString(R.string.widget_ask));
+        v.setContentDescription(R.id.shuffle, in.getString(R.string.widget_shuffle));
+        return v;
+    }
+
     static RemoteViews view(Context ctx, boolean fresh) {
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_memory);
+        RemoteViews v = blank(ctx);
 
         LocalDate today = LocalDate.now();
         // The app moves on to the next question when it is opened on a new day.
@@ -120,9 +130,9 @@ public class MemoryWidget extends AppWidgetProvider {
     }
 
     static String caption(Memory m, LocalDate today) {
-        String day = m.day.getDayOfMonth() + " " + MONTHS[m.day.getMonthValue() - 1] + " " + m.day.getYear();
+        String day = m.day.getDayOfMonth() + " " + (Words.lang().equals("en") ? MONTHS_EN : MONTHS)[m.day.getMonthValue() - 1] + " " + m.day.getYear();
         int years = today.getYear() - m.day.getYear();
-        if (sameDay(m.day, today)) day = "Hari ni, " + years + " tahun lepas";
+        if (sameDay(m.day, today)) day = Words.t("Hari ni, " + years + " tahun lepas", "Today, " + years + (years == 1 ? " year ago" : " years ago"));
         return m.title.isEmpty() ? day : day + "\n" + m.title;
     }
 

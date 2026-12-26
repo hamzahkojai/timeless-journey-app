@@ -1,26 +1,27 @@
+import { t } from './lang';
 import type { Folder, Item } from './types';
 
-export type Starter = Pick<Folder, 'id' | 'name' | 'face' | 'color'> & { hosts: string[]; topics: string[] };
-const f = (id: string, face: string, name: string, color: string, hosts: string, topics: string): Starter => ({ id, face, name, color, hosts: hosts.split(' ').filter(Boolean), topics: topics.split(',').filter(Boolean) });
+export type Starter = Pick<Folder, 'id' | 'name' | 'face' | 'color'> & { names: [ms: string, en: string]; hosts: string[]; topics: string[] };
+const f = (id: string, face: string, names: Starter['names'], color: string, hosts: string, topics: string): Starter => ({ id, face, name: t(...names), names, color, hosts: hosts.split(' ').filter(Boolean), topics: topics.split(',').filter(Boolean) });
 
 /** Folders that appear by themselves the first time something fits them. */
 export const STARTERS: Starter[] = [
-  f('f-masak', '🍳', 'Resipi', '#ffb067', 'icookasia.com cookpad.com resepichenom.com azie-kitchen.blogspot.com', 'resipi,resepi,recipe,masak,masakan,kek,kuih,sambal,sup,ayam,cooking,baking,lauk,makanan,food'),
-  f('f-iman', '🕌', 'Iman', '#8fd3b6', 'quran.com islam.gov.my muftiwp.gov.my sunnah.com', 'quran,surah,doa,zikir,solat,hadis,hadith,ustaz,ustazah,ceramah,islam,masjid,ramadan,umrah,haji,selawat'),
-  f('f-jalan', '🧭', 'Jalan-jalan', '#6fc6c4', 'maps.google.com maps.app.goo.gl goo.gl airbnb.com agoda.com booking.com traveloka.com tripadvisor.com trip.com airasia.com waze.com klook.com', 'percutian,cuti,hotel,homestay,resort,travel,trip,pantai,pulau,itinerary,melancong,chalet,camping,hiking'),
-  f('f-rumah', '🏡', 'Rumah', '#e8c08e', 'ikea.com pinterest.com pin.it mrdiy.com', 'rumah,dapur,bilik,deko,dekorasi,perabot,diy,hiasan,interior,kabinet,taman,pokok'),
-  f('f-anak', '🧸', 'Anak', '#ffc3a0', '', 'bayi,baby,anak,budak,parenting,lampin,pantang,kanak-kanak,tadika,vaksin,mainan'),
-  f('f-sihat', '💪', 'Sihat', '#a5d977', 'myfitnesspal.com healthline.com', 'senaman,workout,exercise,gym,diet,kesihatan,kurus,yoga,health,klinik,ubat,kalori'),
-  f('f-belajar', '💡', 'Belajar', '#c9b6ff', 'coursera.org udemy.com github.com stackoverflow.com khanacademy.org w3schools.com', 'tutorial,belajar,kursus,course,tips,panduan,guide,nota,kelas,ilmu,learn'),
-  f('f-beli', '🛍️', 'Nak beli', '#ff9dbb', 'shopee.com.my shp.ee lazada.com.my s.lazada.com.my zalora.com.my carousell.com.my temu.com shein.com amazon.com uniqlo.com mudah.my', 'beli,harga,promosi,sale,diskaun,murah,voucher,unboxing'),
-  f('f-duit', '💸', 'Duit dan kerja', '#9ad7a0', 'jobstreet.com linkedin.com indeed.com hiredly.com kwsp.gov.my hasil.gov.my asnb.com.my', 'pelaburan,simpanan,asb,saham,bisnes,business,kerja,jawatan,kosong,gaji,cukai,loan,insurans,takaful,resume'),
-  f('f-lagu', '🎧', 'Lagu', '#8fb8ea', 'open.spotify.com spotify.link music.apple.com music.youtube.com soundcloud.com joox.com', 'lagu,song,lirik,lyrics,playlist,mv,nasyid,karaoke'),
-  f('f-tonton', '🎬', 'Tontonan', '#ff9a86', 'youtube.com youtu.be netflix.com vimeo.com tiktok.com vt.tiktok.com vm.tiktok.com dailymotion.com viu.com disneyplus.com hotstar.com', 'filem,movie,drama,trailer,episod,episode,anime'),
-  f('f-baca', '📖', 'Bacaan', '#ffd98a', 'medium.com wikipedia.org astroawani.com hmetro.com.my bharian.com.my sinarharian.com.my thestar.com.my malaysiakini.com goodreads.com', 'artikel,berita,buku,novel,cerpen,blog,news,ebook'),
-  f('f-sosial', '📱', 'Media sosial', '#b7c4d6', 'instagram.com facebook.com fb.watch threads.net threads.com x.com twitter.com t.co reddit.com t.me', ''),
-  f('f-gambar', '🖼️', 'Gambar', '#9fdcf2', '', 'gambar,wallpaper,screenshot'),
-  f('f-nota', '📝', 'Nota', '#d9a0d6', '', ''),
-  f('f-lain', '📌', 'Lain-lain', '#c8ccd2', '', ''),
+  f('f-masak', '🍳', ['Resipi', 'Recipes'], '#ffb067', 'icookasia.com cookpad.com resepichenom.com azie-kitchen.blogspot.com', 'resipi,resepi,recipe,masak,masakan,kek,kuih,sambal,sup,ayam,cooking,baking,lauk,makanan,food'),
+  f('f-iman', '🕌', ['Iman', 'Faith'], '#8fd3b6', 'quran.com islam.gov.my muftiwp.gov.my sunnah.com', 'quran,surah,doa,zikir,solat,hadis,hadith,ustaz,ustazah,ceramah,islam,masjid,ramadan,umrah,haji,selawat'),
+  f('f-jalan', '🧭', ['Jalan-jalan', 'Travel'], '#6fc6c4', 'maps.google.com maps.app.goo.gl goo.gl airbnb.com agoda.com booking.com traveloka.com tripadvisor.com trip.com airasia.com waze.com klook.com', 'percutian,cuti,hotel,homestay,resort,travel,trip,pantai,pulau,itinerary,melancong,chalet,camping,hiking'),
+  f('f-rumah', '🏡', ['Rumah', 'Home'], '#e8c08e', 'ikea.com pinterest.com pin.it mrdiy.com', 'rumah,dapur,bilik,deko,dekorasi,perabot,diy,hiasan,interior,kabinet,taman,pokok'),
+  f('f-anak', '🧸', ['Anak', 'Kids'], '#ffc3a0', '', 'bayi,baby,anak,budak,parenting,lampin,pantang,kanak-kanak,tadika,vaksin,mainan'),
+  f('f-sihat', '💪', ['Sihat', 'Health'], '#a5d977', 'myfitnesspal.com healthline.com', 'senaman,workout,exercise,gym,diet,kesihatan,kurus,yoga,health,klinik,ubat,kalori'),
+  f('f-belajar', '💡', ['Belajar', 'Learning'], '#c9b6ff', 'coursera.org udemy.com github.com stackoverflow.com khanacademy.org w3schools.com', 'tutorial,belajar,kursus,course,tips,panduan,guide,nota,kelas,ilmu,learn'),
+  f('f-beli', '🛍️', ['Nak beli', 'To buy'], '#ff9dbb', 'shopee.com.my shp.ee lazada.com.my s.lazada.com.my zalora.com.my carousell.com.my temu.com shein.com amazon.com uniqlo.com mudah.my', 'beli,harga,promosi,sale,diskaun,murah,voucher,unboxing'),
+  f('f-duit', '💸', ['Duit dan kerja', 'Money and work'], '#9ad7a0', 'jobstreet.com linkedin.com indeed.com hiredly.com kwsp.gov.my hasil.gov.my asnb.com.my', 'pelaburan,simpanan,asb,saham,bisnes,business,kerja,jawatan,kosong,gaji,cukai,loan,insurans,takaful,resume'),
+  f('f-lagu', '🎧', ['Lagu', 'Music'], '#8fb8ea', 'open.spotify.com spotify.link music.apple.com music.youtube.com soundcloud.com joox.com', 'lagu,song,lirik,lyrics,playlist,mv,nasyid,karaoke'),
+  f('f-tonton', '🎬', ['Tontonan', 'To watch'], '#ff9a86', 'youtube.com youtu.be netflix.com vimeo.com tiktok.com vt.tiktok.com vm.tiktok.com dailymotion.com viu.com disneyplus.com hotstar.com', 'filem,movie,drama,trailer,episod,episode,anime'),
+  f('f-baca', '📖', ['Bacaan', 'To read'], '#ffd98a', 'medium.com wikipedia.org astroawani.com hmetro.com.my bharian.com.my sinarharian.com.my thestar.com.my malaysiakini.com goodreads.com', 'artikel,berita,buku,novel,cerpen,blog,news,ebook'),
+  f('f-sosial', '📱', ['Media sosial', 'Social media'], '#b7c4d6', 'instagram.com facebook.com fb.watch threads.net threads.com x.com twitter.com t.co reddit.com t.me', ''),
+  f('f-gambar', '🖼️', ['Gambar', 'Photos'], '#9fdcf2', '', 'gambar,wallpaper,screenshot'),
+  f('f-nota', '📝', ['Nota', 'Notes'], '#d9a0d6', '', ''),
+  f('f-lain', '📌', ['Lain-lain', 'Other'], '#c8ccd2', '', ''),
 ];
 export const REST = 'f-lain';
 

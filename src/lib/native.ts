@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { Staged } from './convert';
+import type { Lang } from './lang';
 import type { Kind } from './types';
 import type { RawMedia } from './when';
 
@@ -122,9 +123,14 @@ export interface JournalNative {
   setReminder(o: { on: boolean; times: string; prompts: string }): Promise<void>;
   setWidget(o: { day: string; today: string; next: string; photos: boolean }): Promise<void>;
   addWidget(o: { kind: 'memory' | 'capture' }): Promise<void>;
+  /** The language the app was last set to. On a new install, the phone's own. */
+  language(): Promise<{ lang: Lang }>;
+  setLanguage(o: { lang: Lang }): Promise<void>;
   fingerprint(): Promise<{ ok: boolean }>;
   /** Every sealed letter, and the day each may be opened. */
   setLetters(o: { list: { id: string; day: string; title: string; text: string }[]; ask: boolean }): Promise<{ allowed: boolean }>;
+  /** False when a widget, a notification or another app opened the journal, or Android restarted the page. */
+  freshStart(): Promise<{ fresh: boolean }>;
   takeLaunch(): Promise<Launch>;
   addListener(event: 'progress', fn: (p: Progress) => void): Promise<PluginListenerHandle>;
   addListener(event: 'heard', fn: (h: { text: string }) => void): Promise<PluginListenerHandle>;

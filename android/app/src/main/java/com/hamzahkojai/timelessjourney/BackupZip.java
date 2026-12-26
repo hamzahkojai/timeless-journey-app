@@ -116,7 +116,7 @@ final class BackupZip {
                 done = stage(e.getName(), zip, dir, out, done, progress);
             }
         }
-        if (out.isEmpty()) throw new IOException("Fail ini bukan ZIP, atau ia kosong.");
+        if (out.isEmpty()) throw new IOException(Words.t("Fail ini bukan ZIP, atau ia kosong.", "This file isn't a ZIP, or it's empty."));
         return out;
     }
 
@@ -134,7 +134,7 @@ final class BackupZip {
                 }
             }
         }
-        if (out.isEmpty()) throw new IOException("Fail ZIP ini kosong.");
+        if (out.isEmpty()) throw new IOException(Words.t("Fail ZIP ini kosong.", "This ZIP file is empty."));
         return out;
     }
 
