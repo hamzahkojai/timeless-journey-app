@@ -1,0 +1,161 @@
+# Sumber stiker
+
+- `3d/`: Fluent Emoji oleh Microsoft, lesen MIT (https://github.com/microsoft/fluentui-emoji), diambil melalui `@lobehub/fluent-emoji-3d`. Dikecilkan dan diberi tepi putih.
+- `gif/`: Noto Animated Emoji oleh Google, lesen CC BY 4.0 (https://googlefonts.github.io/noto-emoji-animation/, https://creativecommons.org/licenses/by/4.0/). Dikecilkan dan dikurangkan bingkai.
+- `met/`: The Metropolitan Museum of Art, New York, Open Access, domain awam (CC0, https://www.metmuseum.org/about-the-met/policies-and-documents/open-access). Dipotong dan diberi tepi. Nama fail ialah nombor objek, dan halamannya di `https://www.metmuseum.org/art/collection/search/<nombor>`.
+
+## Karya Met
+
+- 435: Bear figure and spill holder, Parker Pottery, ca. 1850–75
+- 1662: Side Chair, Benjamin Randolph, ca. 1769
+- 9317: Vase, John Bennett, 1882
+- 9480: Vase, Louis C. Tiffany, 1893–96
+- 9523: Vase, 1880–90
+- 22860: Sallet in the Shape of a Lion's Head, ca. 1475–80
+- 35886: Priming Flask with Sundial and Compass, late 16th century
+- 36493: 冨嶽三十六景 駿州江尻|Ejiri in Suruga Province (Sunshū Ejiri), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 36509: 冨嶽三十六景 青山円座松|Cushion Pine at Aoyama (Aoyama enza no matsu), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 36515: 京都名所之内 あらし山満花|Cherry Blossoms at Arashiyama, from the series Famous Places of Kyōto, Utagawa Hiroshige, ca. 1834
+- 36737: 歌川広重画 朝顔|Morning Glories, Utagawa Hiroshige, ca. 1843
+- 37045: 六十余州名所図会 武蔵 隅田川 雪の朝|Morning after a Snowfall, the Sumida River, Musashi Province, from the series Views of Famous Places in the Sixty-Odd Provinces, Utagawa Hiroshige, ca. 1853
+- 37291: 『画本虫撰』「赤蜻蛉」「いなこ」|Red Dragonfly (Akatonbo); Locust (Inago), from the Picture Book of Crawling Creatures (Ehon mushi erami), Kitagawa Utamaro, 1788
+- 39496: 새 모양 토기 삼국|鳥形土器 三國|Bird-shaped vessel, 3rd century
+- 39799: 「富嶽三十六景 神奈川沖浪裏」|Under the Wave off Kanagawa (Kanagawa oki nami ura), or The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 42318: 清乾隆 景德鎮窯粉彩瓷蜻蜓牡丹紋盤|Dish with peonies and dragonfly, 18th century
+- 44859: 菊桐紋蒔絵提子|Sake Ewer (Hisage) with Chrysanthemums and Paulownia Crests in Alternating Fields, early 17th century
+- 44894: 歌川広重画 雪中小松に錦雉|Golden Pheasant and Pine Shoots in Snow, Utagawa Hiroshige, ca. 1835
+- 45293: Takanawa no Meigetsu|東都名所 高輪之明月|Full Moon at Takanawa, Utagawa Hiroshige, ca. 1831
+- 49927: 歌川広重画 「あふみ八景 石山秋月」|Autumn Moon at Ishiyama, from the series Eight Views of Ōmi (Ōmi hakkei), Utagawa Hiroshige, ca. 1834–35
+- 55571: 冨嶽三十六景 上総の海路|At Sea off Kazusa (Kazusa no kairo), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 55685: 東海道五十三次 藤川|Fujikawa, from the series The Fifty-three Stations of the Tōkaidō Road, Utagawa Hiroshige, early 20th century
+- 55809: 花菖蒲に白鷺|White Heron and Iris, Utagawa Hiroshige
+- 55900: 魚づくし 鰹に桜|Katsuo Fish with Cherry Buds, from the series Uozukushi (Every Variety of Fish), Utagawa Hiroshige, 1830s
+- 55901: 魚づくし 車海老 鯵にたで|Aji Fish and Kuruma-ebi, from the series Uozukushi (Every Variety of Fish), Utagawa Hiroshige, 1830s
+- 56000: 歌川広重画 雪中芦に鴨|Mallard and Snow-covered Reeds, Utagawa Hiroshige, ca. 1843
+- 56138: 雪月花 吉野|Cherry Blossoms at Yoshino (Yoshino), from the series Snow, Moon, and Flowers (Setsugekka), Katsushika Hokusai, ca. 1833
+- 56700: 梅に三光鳥|Long Tailed Bird, Utagawa Hiroshige
+- 56727: 冨嶽三十六景 甲州石班沢|Kajikazawa in Kai Province (Kōshū Kajikazawa), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 56796: 歌川広重画 扶養に高麗鶯|A Black-Naped Oriole on a Stem of Rose Mallow, Utagawa Hiroshige, ca. 1834
+- 56915: 東海道五十三次之内 蒲原 夜の雪|Evening Snow at Kanbara, from the series "Fifty-three Stations of the Tōkaidō", Utagawa Hiroshige, ca. 1833–34
+- 57000: 冨嶽三十六景 東海道江尻田子の浦略図|Tago Bay near Ejiri on the Tōkaidō (Tōkaidō Ejiri Tago no ura ryaku zu), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 57007: 冨嶽三十六景 凱風快晴|South Wind, Clear Sky (Gaifū kaisei), also known as Red Fuji, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 187194: Watch with calendar, Firm of Bordier Frères, ca. 1780–90
+- 193397: Watch, William Rivers, ca. 1770
+- 193606: Celestial globe with clockwork, Gerhard Emmoser, 1579
+- 194053: Watch, Charles Cabrier II, ca. 1740–60
+- 194056: Quarter repeater watch, William Webster, ca. 1770
+- 194159: Watch case, George Harrison, probably ca. 1770
+- 194191: Clock watch with astronomical dial and sundial, Jan Jansen Bockeltz, ca. 1605–10
+- 194197: Watch, Nicolas Bernard, ca. 1570
+- 194432: Ewer (Brocca), Medici Porcelain Manufactory, ca. 1575–87
+- 195645: Watch, Firm of Frères Wiss et Menu, ca. 1820–30
+- 198507: Vase with cover, Worcester factory, ca. 1770–75
+- 202556: Miniature seal in the form of a cat, Chelsea Porcelain Manufactory, 1753–58
+- 203453: Bouquet, Chelsea Porcelain Manufactory, ca. 1760
+- 205005: Nautilus shell box, 1619/20, with later restorations
+- 205431: Wall clock (pendule en cartel), Charles Cressent, ca. 1740–45
+- 206716: Skeleton clock and key, ca. 1850–65
+- 208277: Plate with rocks, flowers, and birds, J. Spode, ca. 1815
+- 208816: Lion (one of a pair), Meissen Manufactory, ca. 1732
+- 209296: Longcase clock with calendrical, lunar, and tidal indications, also known as the Graves Tompion, Thomas Tompion, ca. 1677–80
+- 210289: Teapot, Whieldon type, ca. 1750–65
+- 254294: Faience aryballos (oil flask) in the form of a fish, 6th century BCE
+- 254779: Terracotta stirrup jar with octopus, ca. 1200–1100 BCE
+- 257875: Glass snake-thread flask shaped like a mouse, 3rd century CE
+- 313023: Frog pendant, Central Region artist(s), 300–800 CE
+- 316661: Frog pendant, Chiriquí artist(s), 700–1550 CE
+- 337071: Pink and Rose, William Morris, ca. 1890
+- 370637: Landscape with rising sun, December 1, 1828, 8:30 a.m., Joseph Michael Gandy, 1828
+- 375808: Wild Tulip, William Morris, 1884
+- 381609: The Yellow Swallowtail, from "The Butterflies and Moths of America", Part 2, Louis Prang & Co., 1860
+- 381610: The Dark Veinlet, from "The Butterflies and Moths of America", Part 3, Louis Prang & Co., 1862
+- 381611: Callithea Sapphira, from "The Butterflies and Moths of America", Part 1, Louis Prang & Co., 1860
+- 381612: Papilio Erithonius, from "The Butterflies and Moths of America", Part 1, Louis Prang & Co., 1860
+- 400553: Buttercups (Ranunculus bulbosus), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400554: Daisy (Chrysanthemum leucanthemum), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400555: Dahlia (Dahlia Coccinea), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400557: Bluebells (Campanula rotundifolia), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400559: Snowdrop (Galanthus Nivalis), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400560: Azalia (Azalea Indica), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400562: Bride Rose, from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400566: Pinks (Dianthus Caryophyllus), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400568: Pansy (Viola tricolor), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400569: Quaker Lady (Houstonia caerulea), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400570: Chrysanthemum (Chrysanthemum Indicum), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400574: Primrose (Primula Vulgaris), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400576: Bachelor's Button (Centaurea Cyanus), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400577: Clover (Trifolium pratense), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400578: American Beauty Rose, from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400580: Verbena (Verbena chamaedrifolia), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400581: Sunflower (Helianthus annuus), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400587: Moss Rose (Rosa Muscosa), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400588: Lily of the Valley (Convallaria Majalis), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400589: Pearl Rose (Perle des jardins), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400593: Iris (Iris Germanica), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400596: Magnolia (Magnolia Soulangeana), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400598: Jack Rose (Rose Jacqueminot), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 400599: Heliotrope (Heliotropium Peruvianum), from the Flowers series for Old Judge Cigarettes, Goodwin & Company, 1890
+- 409697: Rose-breasted Grosbeak, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, George S. Harris & Sons, 1890
+- 412753: The Black-Banded Underwing, from "The Butterflies and Moths of America", Part 2, Louis Prang & Co., 1862
+- 412757: Holly, from "Autumn Leaves", Part 2, Louis Prang & Co., 1862
+- 435868: The Card Players, Paul Cézanne, 1890–92
+- 435882: Still Life with Apples and a Pot of Primroses, Paul Cézanne, ca. 1890
+- 436525: Bouquet of Flowers in a Vase, Vincent van Gogh, 1890
+- 436528: Irises, Vincent van Gogh, 1890
+- 436532: Self-Portrait with a Straw Hat (obverse: The Potato Peeler), Vincent van Gogh, 1887
+- 436535: Wheat Field with Cypresses, Vincent van Gogh, 1889
+- 437378: Bouquet in a Chinese Vase, Odilon Redon, ca. 1912–14
+- 437430: By the Seashore, Auguste Renoir, 1883
+- 437658: Study for "A Sunday on La Grande Jatte", Georges Seurat, 1884
+- 437848: Rose Hedge, Wilhelm Trübner, 1910
+- 437867: A Bouquet of Flowers in a Crystal Vase, Nicolaes van Veerendael, 1662
+- 437879: Study of a Young Woman, Johannes Vermeer, ca. 1665–67
+- 437881: Young Woman with a Water Pitcher, Johannes Vermeer, ca. 1662
+- 438822: The Repast of the Lion, Henri Rousseau (le Douanier), ca. 1907
+- 444408: Astrolabe of ‘Umar ibn Yusuf ibn ‘Umar ibn ‘Ali ibn Rasul al-Muzaffari, ‘Umar ibn Yusuf ibn ‘Umar ibn ‘Ali ibn Rasul al-Muzaffari, dated 690 AH/1291 CE
+- 444717: Footed Bowl with Eagle Emblem, mid-13th century
+- 445055: Panel, 14th–15th century
+- 446218: Velvet Panel with Flowering Plants, first half 17th century
+- 447019: Pierced Globe, late 13th–early 14th century
+- 447086: Finial in the Form of a Parrot, 17th–18th century
+- 447143: Star-Shaped Tile, 14th century
+- 447162: Bowl, 13th century
+- 449348: Bowl with Green, Yellow, and Brown Splashed Decoration, 10th century
+- 450456: Star-Shaped Tile, first half 15th century
+- 451470: Silk Kashan Carpet, 16th century
+- 451739: Tile with Saz Leave, Tulips, and Hyacinth Flowers, third quarter 16th century
+- 451769: Bowl Depicting a Running Hare, first quarter 11th century
+- 451859: Star-Shaped Tile, late 12th–early 13th century
+- 451900: Hexagonal Tile, 15th century
+- 452295: Star-Shaped Tile, 14th century
+- 452554: Carpet with Niche and Flower Design, mid-17th century
+- 453304: Bowl, 10th century
+- 453346: Tile, second half 16th century
+- 454013: Footed Bowl and Plate, first half 18th century
+- 459201: Watch, Jacques Goullons, ca. 1645–48
+- 461193: Tulip Vase, ca. 1700–1720
+- 469949: Aquamanile in the Form of a Lion, ca. 1400
+- 477361: Brooch in the Form of a Rabbit, 100–300
+- 501691: Ceramic Horn, late 18th or early 19th century
+- 501788: Grand Piano, Bartolomeo Cristofori, 1720
+- 503045: "Gould" Violin, Antonio Stradivari, 1693
+- 503283: Guitar, Manuel Ramírez, 1912
+- 503440: Guitar, Joseph de Frías, ca. 1780
+- 503675: Mandolin, Angelo Mannello, ca. 1900
+- 503678: Square Piano, Robert Nunns, 1853
+- 503703: Jagdhorn in G, Jacob Schmidt, ca. 1710–20
+- 503930: Guitar, Jean-Baptiste Voboam, 1697
+- 503932: Guitar, ca. 1800
+- 503933: Guitar, Christian Frederick Martin, ca. 1838
+- 505461: Violoncello, Jean Baptiste Vuillaume, mid-19th century
+- 544118: Cat Statuette intended to contain a mummified cat, 332–30 BCE
+- 544120: Cat amulet, 664–380 BCE
+- 544214: Travelling Boat being Rowed, ca. 1981–1975 B.C.
+- 544227: Hippopotamus ("William"), ca. 1961–1878 B.C.
+- 544853: Whip Handle in the Shape of a Horse, ca. 1386–1347 BCE
+- 559983: Dolphin amulet, 200 BCE–200 CE
+- 571025: Shell pendant or bead, ca. 3850–2960 BCE
+- 571037: Shell pendant or bead, ca. 3850–2960 BCE
+- 574279: Shell Amulet, ca. 2649–2100 BCE
+- 587620: Star Amulet, ca. 1802–1450 B.C.
+- 707887: Botanical dish with white sunflower, Chelsea Porcelain Manufactory, ca. 1755

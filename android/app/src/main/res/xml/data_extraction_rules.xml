@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google's cloud backup stops at 25 MB, so it gets the words only. A phone-to-phone transfer gets everything. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="journal/data/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="journal/" />
+        <include domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

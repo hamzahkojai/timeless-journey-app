@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card"
+    android:clipToOutline="true"
+    tools:targetApi="31">
+
+    <RelativeLayout android:id="@+id/snap" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:paddingStart="16dp" android:paddingTop="13dp" android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/snap_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="serif" android:maxLines="1" android:text="@string/snap_catch" android:textColor="#F8F1E4" android:textSize="21sp" android:textStyle="bold|italic" />
+
+        <TextView android:id="@+id/snap_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_below="@id/snap_name" android:ellipsize="end" android:maxLines="1" android:text="@string/snap_catch_ask" android:textColor="#B3C0CF" android:textSize="12sp" />
+
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:layout_below="@id/snap_text" android:importantForAccessibility="no" android:paddingTop="4dp" android:paddingBottom="8dp" android:scaleType="fitStart" android:src="@drawable/widget_lens" />
+    </RelativeLayout>
+
+    <TextView android:layout_width="1dp" android:layout_height="match_parent" android:layout_marginTop="16dp" android:layout_marginBottom="16dp" android:background="#40FFFFFF" />
+
+    <RelativeLayout android:id="@+id/write" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:paddingStart="16dp" android:paddingTop="13dp" android:paddingEnd="8dp">
+
+        <TextView android:id="@+id/write_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="serif" android:maxLines="1" android:text="@string/snap_write" android:textColor="#F8F1E4" android:textSize="21sp" android:textStyle="bold|italic" />
+
+        <TextView android:id="@+id/write_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_below="@id/write_name" android:ellipsize="end" android:maxLines="1" android:text="@string/snap_write_ask" android:textColor="#B3C0CF" android:textSize="12sp" />
+
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:layout_below="@id/write_text" android:importantForAccessibility="no" android:paddingTop="4dp" android:paddingBottom="8dp" android:scaleType="fitStart" android:src="@drawable/widget_quill" />
+    </RelativeLayout>
+</LinearLayout>

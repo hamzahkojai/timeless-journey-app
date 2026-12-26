@@ -1,0 +1,268 @@
+import { Maximize2, Minimize2 } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { landing, turned } from '../lib/bend';
+import { Binder, SPARE } from '../lib/binder';
+import { longDate } from '../lib/dates';
+import { drawCover, drawPage, type Side } from '../lib/leafart';
+import type { Book, Entry } from '../lib/types';
+import { useLayer } from './kit';
+
+type Props = { list: Entry[]; book: Book; open: (e: Entry) => void; /** The phone can't draw it. */ fail: () => void };
+
+/** The book as a ring binder: one entry on each spread, with pages that bend under the finger. */
+export function Book3D(p: Props) {
+  const [big, setBig] = useState(false);
+  const [at, setAt] = useState(-1);
+  useLayer(() => setBig(false), big);
+  const e = p.list[Math.max(0, at)];
+  const foot = (seek: (to: number, held: boolean) => void) => (
+    <div className="fanfoot">
+      <div className="row" style={{ gap: 14 }}>
+        <input
+          type="range" className="seek grow" min={-1} max={p.list.length - 1} value={at} aria-label="Pilih muka surat" style={{ '--at': `${((at + 1) / p.list.length) * 100}%` } as CSSProperties}
+          onChange={(x) => seek(+x.target.value, true)} onPointerUp={() => seek(at, false)} onPointerCancel={() => seek(at, false)} onTouchEnd={() => seek(at, false)} onKeyUp={() => seek(at, false)} onBlur={() => seek(at, false)}
+        />
+        <button className="icon filled" onClick={() => setBig(!big)} aria-label={big ? 'Kecilkan buku' : 'Buka buku penuh skrin'}>{big ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>
+      </div>
+      <div className="row small soft"><span className="grow cut">{at < 0 ? p.book.name : e && longDate(e.at)}</span><span>{at < 0 ? 'Tap untuk buka' : `Muka ${at + 1} daripada ${p.list.length}`}</span></div>
+    </div>
+  );
+  return <div className={big ? 'binder big' : 'binder'}><Spread key={String(big)} {...p} start={big || at >= 0 ? at : undefined} setAt={setAt} foot={foot} /></div>;
+}
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?: number; setAt: (n: number) => void; foot: (seek: (to: number, held: boolean) => void) => ReactNode }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const latest = useRef({ list, book, setAt, fail });
+  latest.current = { list, book, setAt, fail };
+  const motor = useRef<Motor>(undefined);
+  const drag = useRef<{ x: number; y: number; now: number; from: number; last: number; time: number; speed: number; moved: boolean; id: number }>(undefined);
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    let m: Motor;
+    const el = canvas.current!;
+    try { m = new Motor(el, latest, start ?? -1); } catch (e) { console.warn(e); fail(); return; }
+    motor.current = m;
+    // The book lies there closed for a moment, then opens by itself.
+    const t = start == null ? setTimeout(() => m.go(0), 420) : 0;
+    const lost = (x: Event) => { x.preventDefault(); m.free(); };
+    const again = () => setRound((n) => n + 1);
+    el.addEventListener('webglcontextlost', lost);
+    el.addEventListener('webglcontextrestored', again);
+    return () => { clearTimeout(t); el.removeEventListener('webglcontextlost', lost); el.removeEventListener('webglcontextrestored', again); m.free(); };
+  }, [round]);
+
+  const ids = list.map((e) => e.id).join();
+  const seen = useRef(ids);
+  useEffect(() => {
+    if (seen.current !== ids) { seen.current = ids; motor.current?.jump(0); } else motor.current?.wake();
+  }, [ids, list, book]);
+
+  /** Along the book, also when it lies on its side. */
+  const along = (e: PointerEvent) => {
+    const el = canvas.current!, r = el.getBoundingClientRect();
+    const side = Math.abs(r.width - el.offsetWidth) > 2;
+    return side ? { x: e.clientY - r.top, y: r.right - e.clientX } : { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const page = () => canvas.current!.offsetWidth * 0.62;
+
+  return (
+    <>
+      <canvas
+        ref={canvas} key={round} role="img" aria-label="Buku. Leret untuk selak, tap untuk buka entri."
+        onPointerDown={(e) => {
+          const m = motor.current;
+          if (!m || drag.current) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const p = along(e);
+          drag.current = { ...p, now: m.now, from: Math.round(m.goal), last: m.now, time: e.timeStamp, speed: 0, moved: false, id: e.pointerId };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current, m = motor.current;
+          if (!d || !m || d.id !== e.pointerId) return;
+          const p = along(e), dx = p.x - d.x;
+          if (!d.moved && Math.abs(dx) < 7) return;
+          if (!d.moved) { d.moved = true; d.x = p.x; return; }
+          const now = Math.max(-1, Math.min(latest.current.list.length - 1, d.now - dx / page()));
+          const dt = Math.max(1, e.timeStamp - d.time) / 1000;
+          d.speed = d.speed * 0.6 + ((now - d.last) / dt) * 0.4;
+          d.last = now;
+          d.time = e.timeStamp;
+          m.hold(now);
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current, m = motor.current;
+          drag.current = undefined;
+          if (!d || !m) return;
+          if (d.moved) return m.go(landing(d.from, m.now, e.timeStamp - d.time > 90 ? 0 : d.speed, list.length - 1), d.speed);
+          if (d.from < 0) return m.go(0);
+          const p = along(e), x = p.x / canvas.current!.offsetWidth;
+          // The outer edges turn the page; the rest opens the entry.
+          if (x > 0.86 && d.from < list.length - 1) return m.go(d.from + 1);
+          if (x < 0.14) return m.go(d.from - 1);
+          const entry = list[d.from];
+          if (entry) open(entry);
+        }}
+        onPointerCancel={() => { const d = drag.current; drag.current = undefined; if (d) motor.current?.go(d.from); }}
+      />
+      {foot((to, held) => motor.current?.seek(to, held))}
+    </>
+  );
+}
+
+type Latest = { current: Pick<Props, 'list' | 'book' | 'fail'> & { setAt: (n: number) => void } };
+
+/** Moves the book, and draws pages before they are needed. It rests when nothing moves. */
+class Motor {
+  now: number;
+  goal: number;
+  private speed = 0;
+  private fan = 1;
+  private curl = 0.9;
+  private way = 1;
+  private held = false;
+  private seeking = false;
+  private frame = 0;
+  private time = 0;
+  private binder!: Binder;
+  private size!: { h: number; px: number; unit: number };
+  private busy = false;
+  private dead = false;
+  private look: ResizeObserver;
+  private told = NaN;
+
+  constructor(private canvas: HTMLCanvasElement, private data: Latest, start: number) {
+    this.now = this.goal = start;
+    this.fit();
+    this.look = new ResizeObserver(() => { if (this.fit()) this.wake(); });
+    this.look.observe(canvas);
+    this.wake();
+  }
+
+  private get last() { return this.data.current.list.length - 1; }
+
+  private fit() {
+    const w = this.canvas.offsetWidth, h = this.canvas.offsetHeight;
+    if (!w || !h) return false;
+    const dots = Math.min(devicePixelRatio || 1, 3);
+    this.canvas.width = Math.round(w * dots);
+    this.canvas.height = Math.round(h * dots);
+    // Pages take the shape of the room there is, within reason.
+    const tall = Math.min(1.85, Math.max(1.22, h / (w / 2.27) - 0.2));
+    const page = Math.min(w / 2.27, h / (tall + 0.2));
+    if (!this.binder || Math.abs(tall - this.size.h / 1000) > 0.04) {
+      this.size = { h: Math.round(tall * 1000), px: Math.min(1000, Math.max(480, Math.round(page * dots * 1.1))), unit: 1000 / page };
+      if (this.binder) this.binder.shape(tall);
+      else this.binder = new Binder(this.canvas, tall, this.data.current.book.cover.color);
+    }
+    return true;
+  }
+
+  go(to: number, speed = this.speed) {
+    this.held = this.seeking = false;
+    this.goal = Math.max(-1, Math.min(this.last, to));
+    if (this.goal !== this.now) this.way = Math.sign(this.goal - this.now);
+    this.speed = Math.max(-9, Math.min(9, speed));
+    if (still()) { this.now = this.goal; this.speed = 0; }
+    this.wake();
+  }
+  hold(now: number) {
+    this.held = true;
+    if (Math.abs(now - this.now) > 0.002) this.way = Math.sign(now - this.now);
+    this.now = this.goal = now;
+    this.wake();
+  }
+  /** Follows the slider, with a few leaves in the air while it is held. */
+  seek(to: number, held: boolean) {
+    this.seeking = held && !still();
+    if (to !== this.goal) this.way = Math.sign(to - this.now) || 1;
+    this.goal = to;
+    if (still()) this.now = to;
+    this.wake();
+  }
+  jump(to: number) {
+    this.now = this.goal = Math.min(to, this.last);
+    this.speed = 0;
+    this.wake();
+  }
+  wake() {
+    if (this.frame || this.dead) return;
+    this.time = 0;
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (t: number) => {
+    this.frame = 0;
+    if (this.dead) return;
+    const dt = this.time ? Math.min(0.034, (t - this.time) / 1000) : 1 / 60;
+    this.time = t;
+    if (!this.held) {
+      // A spring without a bounce, like paper that falls into place.
+      const far = Math.abs(this.goal - this.now), k = this.seeking ? 90 : far > 1.2 ? 26 : 42;
+      this.speed += (k * (this.goal - this.now) - 2 * Math.sqrt(k) * this.speed) * dt;
+      this.now += this.speed * dt;
+      if (far < 0.0015 && Math.abs(this.speed) < 0.02) { this.now = this.goal; this.speed = 0; }
+    }
+    const fan = this.seeking ? 4.2 : !this.held && Math.abs(this.goal - this.now) > 1.2 ? 2.4 : 1;
+    const calm = 1 - Math.exp(-dt * 7);
+    this.fan += (fan - this.fan) * calm;
+    if (Math.abs(fan - this.fan) < 0.003) this.fan = fan;
+    this.curl += (this.way * 0.95 - this.curl) * (1 - Math.exp(-dt * 9));
+    const settled = this.now === this.goal && this.fan === fan && !this.held;
+
+    this.feed(settled);
+    this.binder.draw({ now: this.now, fan: this.fan, curl: this.curl }, this.last, (j) => this.key(j, 'right'), (j) => this.key(j, 'left'));
+    const at = Math.max(-1, Math.min(this.last, this.seeking ? this.goal : Math.round(this.now)));
+    if (at !== this.told) { this.told = at; this.data.current.setAt(at); }
+    if (!settled) this.frame = requestAnimationFrame(this.tick);
+  };
+
+  /** The entry on one side of leaf `j`. */
+  private entry(j: number, side: Side) { return this.data.current.list[side === 'right' ? j - 1 : j]; }
+  private key(j: number, side: Side) {
+    const e = this.entry(j, side);
+    return e ? `${j}:${side}:${e.id}:${e.updatedAt}` : side === 'right' ? 'blank:front' : 'blank:back';
+  }
+
+  /** Draws one missing page at a time, the nearest first, and lets go of the farthest. */
+  private feed(settled: boolean) {
+    if (this.busy) return;
+    const { book } = this.data.current;
+    const want: [string, () => Promise<HTMLCanvasElement>][] = [
+      ['blank:front', () => drawPage(undefined, 'right', this.size, 0)], ['blank:back', () => drawPage(undefined, 'left', this.size, 0)],
+      [`cover`, () => drawCover(book, this.size)], ['board', () => drawCover({ name: '', cover: { color: book.cover.color, pattern: 'plain', items: [] } }, { ...this.size, px: 300 })],
+    ];
+    const near = Math.max(0, Math.round(this.goal)), reachOut = settled ? 2 : 1;
+    const leaves = [near + 1, near];
+    for (let n = 1; n <= reachOut; n++) leaves.push(...(this.way > 0 ? [near + 1 + n, near - n] : [near - n, near + 1 + n]));
+    // Leaves that are standing up right now come before those that only might be needed.
+    for (let j = Math.max(0, Math.floor(this.now - 3)); j < this.now + 5; j++) { const t = turned(j, this.now, this.fan); if (t > 0 && t < 1) leaves.push(j); }
+    for (const j of leaves) {
+      if (j < 0 || j > this.last + 1 + SPARE) continue;
+      for (const side of (j === near + 1 ? ['right', 'left'] : ['left', 'right']) as Side[]) {
+        const e = this.entry(j, side);
+        if (e) want.push([this.key(j, side), () => drawPage(e, side, this.size, j)]);
+      }
+    }
+    const next = want.find(([k]) => !this.binder.has(k));
+    const keep = new Set(want.map(([k]) => k));
+    const extra = this.binder.keys().filter((k) => !keep.has(k)).sort((a, b) => Math.abs(parseInt(b) - near) - Math.abs(parseInt(a) - near));
+    while (extra.length && this.binder.keys().length > 20) this.binder.drop(extra.shift()!);
+    if (!next) return;
+    this.busy = true;
+    const size = this.size;
+    void document.fonts.load('500 40px Caveat').catch(() => {}).then(next[1]).then((c) => {
+      if (!this.dead && size === this.size) this.binder.keep(next[0], c);
+    }, (e) => { if (!this.dead) { console.warn(e); this.data.current.fail(); } }).finally(() => { this.busy = false; this.wake(); });
+  }
+
+  free() {
+    if (this.dead) return;
+    this.dead = true;
+    cancelAnimationFrame(this.frame);
+    this.look.disconnect();
+    this.binder.free();
+  }
+}

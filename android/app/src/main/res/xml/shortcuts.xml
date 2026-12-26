@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="write"
+        android:enabled="true"
+        android:icon="@drawable/ic_short_write"
+        android:shortcutShortLabel="@string/short_write">
+        <intent
+            android:action="write"
+            android:targetPackage="com.hamzahkojai.timelessjourney"
+            android:targetClass="com.hamzahkojai.timelessjourney.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="video"
+        android:enabled="true"
+        android:icon="@drawable/ic_short_video"
+        android:shortcutShortLabel="@string/short_video">
+        <intent
+            android:action="video"
+            android:targetPackage="com.hamzahkojai.timelessjourney"
+            android:targetClass="com.hamzahkojai.timelessjourney.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="photo"
+        android:enabled="true"
+        android:icon="@drawable/ic_short_photo"
+        android:shortcutShortLabel="@string/short_photo">
+        <intent
+            android:action="photo"
+            android:targetPackage="com.hamzahkojai.timelessjourney"
+            android:targetClass="com.hamzahkojai.timelessjourney.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="voice"
+        android:enabled="true"
+        android:icon="@drawable/ic_short_voice"
+        android:shortcutShortLabel="@string/short_voice">
+        <intent
+            android:action="voice"
+            android:targetPackage="com.hamzahkojai.timelessjourney"
+            android:targetClass="com.hamzahkojai.timelessjourney.MainActivity" />
+    </shortcut>
+</shortcuts>

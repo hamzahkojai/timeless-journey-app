@@ -1,0 +1,79 @@
+# Timeless Journey
+
+Jurnal harian untuk Android: gambar, video, suara, lagu, stiker, lokasi dan soalan harian. Semua data disimpan dalam telefon.
+
+## Download
+
+**[Download Timeless Journey 1.16 (APK, 16 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey-1.16.apk)**
+
+Untuk Android 10 ke atas. iPhone tak boleh.
+
+1. Tekan link di atas dan tunggu fail siap download.
+2. Buka fail tu. Kalau phone minta izin pasang app dari luar Play Store, benarkan untuk browser yang kau guna.
+3. Kalau Play Protect tanya, pilih untuk terus pasang. App ni tak ada dalam Play Store, jadi amaran tu biasa.
+
+Jurnal kau disimpan dalam phone kau sendiri. Buat backup dalam Tetapan sebelum buang app atau tukar phone.
+
+## Apa yang ada
+
+- **Rak buku.** Banyak buku, setiap satu dengan kulit yang boleh dihias: warna, corak, gambar, tulisan dan stiker.
+- **Buku ring 3D.** Setiap entri jadi dua muka scrapbook: gambar di kiri, cerita di kanan. Page melengkung ikut jari, berkipas bila slider ditarik, dan kulitnya boleh ditutup. Dilukis dengan WebGL2 (`src/lib/binder.ts`, `leafart.ts`, `bend.ts`); telefon yang tak boleh WebGL2 dapat paparan kad kipas yang lama.
+- **Lagu.** Dimainkan sebagai vinil, CD, kaset atau album.
+- **Rak lagu.** Semua lagu dalam entri jadi piring hitam atas rak. Tekan satu: cover naik, piring keluar, jarum turun, lagu main, dan entrinya boleh dibuka.
+- **Stiker.** 90 stiker bergerak, 170 stiker 3D, lukisan, kata-kata, serta gambar dan GIF sendiri. Sumber dan lesen dalam `public/stickers/README.md`.
+- **Media.** Kamera telefon untuk gambar dan video tanpa had masa, rakaman suara, dan galeri dalam app.
+- **Tarikh ikut gambar.** Tarikh, masa dan lokasi dibaca dari EXIF, metadata video atau nama fail (contohnya gambar WhatsApp). Gambar dari beberapa hari boleh dipecahkan jadi entri ikut hari.
+- **Lagu.** Cari lagu (pratonton 30 saat dari iTunes) atau guna fail lagu sendiri.
+- **Kalendar, Media, Peta.** Kalendar bergambar, semua media ikut bulan, dan gambar di atas peta.
+- **Tayangan, pada hari ini dulu, kegemaran, mood, tag, carian.**
+- **Backup.** Export satu ZIP yang disemak semula selepas ditulis. Import dari Timeless Journey, Journey dan Day One.
+- **Backup automatik** setiap hari, minggu atau bulan ke satu fail yang dipilih, contohnya dalam Google Drive. Fail itu dibaca semula selepas ditulis.
+- **Widget "Tangkap atau tulis"**: sebelah terus ke kamera dalam app (gambar, video, galeri dan kotak menulis), sebelah lagi terus ke halaman kosong.
+- **Cakap jadi tulisan** dalam telefon sendiri, tanpa internet, untuk Melayu Malaysia yang bercampur English.
+- **Video rekap bulanan**: gambar, klip dan tulisan sebulan jadi satu video dengan lagu, dari tab Media.
+- **Buku PDF**: satu buku atau beberapa bulan jadi buku A5 sedia cetak, dari pilihan di bawah buku pada rak.
+- **Surat untuk masa depan**: surat dengan gambar dan suara yang terkunci sampai tarikhnya, dengan notifikasi pada hari tu.
+- **Kad untuk share** dari mana-mana entri: lima gaya, tiga saiz, terus kongsi atau simpan ke galeri.
+- **Pindahkan entri** ke buku lain, banyak sekali gus, dan boleh batalkan.
+- **Umur keluarga** di skrin utama, **kali pertama** (milestone), dan **widget** dengan gambar kenangan dan soalan hari ini.
+- **Kunci PIN dan cap jari, peringatan menulis (sekali sehari atau setiap beberapa jam), tema siang dan malam.** PIN menutup skrin app, tetapi tidak menyulitkan fail.
+
+## Struktur
+
+| Folder | Isi |
+| --- | --- |
+| `src/` | Antara muka (React + TypeScript) |
+| `src/lib/when.ts` | Cara tarikh dan lokasi gambar ditentukan |
+| `src/lib/backup.ts`, `convert.ts` | Backup dan import dari app lain |
+| `src/lib/native-web.ts` | Pengganti kod Android supaya app boleh jalan dalam pelayar |
+| `android/app/src/main/java/` | Kod Android: storan, kamera, galeri, suara, lokasi, backup, peringatan |
+
+Dalam telefon, data ada dalam `files/journal/`: `data/` untuk entri dan buku (JSON), `media/` untuk fail asal, `thumbs/` untuk pratonton.
+
+## Bina
+
+Perlu Node 24, JDK 21 dan Android SDK 37.
+
+```sh
+npm install
+npm run dev      # dalam pelayar
+npm test
+npm run apk      # android/app/build/outputs/apk/release/app-release.apk
+```
+
+### Kunci tandatangan
+
+Setiap versi mesti ditandatangani dengan **kunci yang sama**. Kalau tidak, Android menolak kemas kini, dan membuang app lama akan memadam jurnal. Letak `android/keystore.properties` (tidak masuk Git):
+
+```properties
+storeFile=/laluan/ke/timeless-journey.jks
+storePassword=...
+keyAlias=journal
+keyPassword=...
+```
+
+Tanpa fail ini, build guna kunci debug komputer itu.
+
+## Model suara
+
+Model tu ialah `mesolitica/malaysian-whisper-small-v3` dari Hugging Face. APK tak bawa model tu, supaya kecil dan senang dihantar. App download sendiri (484 MB, sekali) dari Hugging Face, dan `VoiceFile.java` tukar terus ke format ggml `q5_0` (175 MB) sambil download, lepas tu semak SHA-256. `assets/talk/plan.bin` ialah semua bahagian model yang tak ada dalam download tu; cara buatnya ada dalam `tools/speech` (`convert.py`, alat `quantize` whisper.cpp, kemudian `plan.py`). Enjinnya (whisper.cpp 1.8.5) dimuat turun sendiri masa bina; perlu NDK 29.0.14206865 dan CMake 3.31.6.

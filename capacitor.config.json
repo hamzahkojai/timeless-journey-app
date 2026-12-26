@@ -1,0 +1,8 @@
+{
+  "appId": "com.hamzahkojai.timelessjourney",
+  "appName": "Timeless Journey",
+  "webDir": "dist",
+  "backgroundColor": "#11121c",
+  "android": { "allowMixedContent": false },
+  "plugins": { "SystemBars": { "insetsHandling": "css", "style": "DARK", "initialViewportFitValueHint": "cover" } }
+}

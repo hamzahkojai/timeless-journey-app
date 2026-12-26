@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Timeless Journey</string>
+    <string name="title_activity_main">Timeless Journey</string>
+    <string name="package_name">com.hamzahkojai.timelessjourney</string>
+    <string name="custom_url_scheme">com.hamzahkojai.timelessjourney</string>
+    <string name="share_label">Simpan dalam jurnal</string>
+    <string name="short_write">Tulis</string>
+    <string name="short_video">Rakam video</string>
+    <string name="short_photo">Ambil gambar</string>
+    <string name="short_voice">Rakam suara</string>
+    <string name="widget_name">Kenangan dan soalan</string>
+    <string name="widget_about">Gambar lama daripada jurnal dan soalan hari ini</string>
+    <string name="widget_shuffle">Gambar lain</string>
+    <string name="widget_ask">Soalan hari ini</string>
+    <string name="widget_sample">What made you smile today?</string>
+    <string name="snap_widget">Tangkap atau tulis</string>
+    <string name="snap_about">Terus ke kamera, atau terus menulis</string>
+    <string name="snap_catch">Tangkap</string>
+    <string name="snap_catch_ask">Apa depan mata?</string>
+    <string name="snap_write">Tulis</string>
+    <string name="snap_write_ask">Apa di kepala?</string>
+    <string name="snap_name">Detik ini</string>
+    <string name="snap_done">Teruskan</string>
+    <string name="snap_close">Tutup</string>
+    <string name="snap_gallery">Galeri</string>
+    <string name="snap_flip">Tukar kamera</string>
+    <string name="snap_photo">Gambar</string>
+    <string name="snap_video">Video</string>
+    <string name="snap_shoot">Ambil gambar</string>
+    <string name="snap_record">Rakam video</string>
+    <string name="snap_words">Apa jadi sekarang?</string>
+    <string name="snap_refused">Benarkan kamera untuk ambil gambar dari sini. Menulis dan galeri masih boleh.</string>
+    <string name="snap_allow">Benarkan kamera</string>
+    <string name="snap_missed">Tak dapat simpan yang tu. Cuba lagi.</string>
+    <string name="snap_remove">Buang yang ini</string>
+    <string name="snap_remove_ask">Buang yang ini?</string>
+    <string name="snap_remove_yes">Buang</string>
+    <string name="snap_cancel">Batal</string>
+    <string name="snap_leave">Belum siap lagi</string>
+    <string name="snap_later">Simpan, sambung nanti</string>
+    <string name="snap_drop">Buang</string>
+</resources>

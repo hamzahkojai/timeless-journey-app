@@ -1,0 +1,35 @@
+/** The movement of a ring binder. Leaf 0 is glued to the front cover, and leaf `n` is the right page of entry n - 1 with the left page of entry n on its back. */
+
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+const soft = (x: number) => x * x * (3 - 2 * x);
+
+/** How far leaf `j` is over, from 0 (right) to 1 (left), with the book open at `now`. `fan` is how many leaves are in the air at once. */
+export const turned = (j: number, now: number, fan = 1) => (j <= 0 ? clamp(now + 1) : clamp((now - j + 0.5) / fan + 0.5));
+
+/** The angle of the paper at `s`, from 0 at the rings to 1 at the edge. A positive `curl` lets the edge go first. */
+export function angle(s: number, t: number, curl: number) {
+  const x = clamp(t + curl * (s - 0.5) * Math.sin(Math.PI * t));
+  return Math.PI * (0.5 * x + 0.5 * soft(x));
+}
+
+/** Where a bent leaf lies: its leftmost and rightmost point, and its height. */
+export function reach(t: number, curl: number) {
+  let x = 0, z = 0, lo = 0, hi = 0, top = 0;
+  const n = 20;
+  for (let i = 0; i < n; i++) {
+    const a = angle((i + 0.5) / n, t, curl);
+    x += Math.cos(a) / n;
+    z += Math.sin(a) / n;
+    lo = Math.min(lo, x);
+    hi = Math.max(hi, x);
+    top = Math.max(top, z);
+  }
+  return { lo, hi, top };
+}
+
+/** The page to stop at when the finger lets go. A quick flick always turns one, and a hard one a few. */
+export function landing(from: number, now: number, speed: number, last: number) {
+  let to = Math.round(now + clamp(speed * 0.16, -3, 3));
+  if (to === from && Math.abs(speed) > 0.9 && (now - from) * speed >= 0) to = from + Math.sign(speed);
+  return clamp(to, -1, last);
+}
