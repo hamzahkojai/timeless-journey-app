@@ -1,13 +1,15 @@
 import { Maximize2, Music, Pause, Play, Video } from 'lucide-react';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { PATTERNS, artSvg } from '../lib/art';
 import { clock, length, skyCss } from '../lib/dates';
 import { amount, t } from '../lib/lang';
 import { src } from '../lib/native';
 import { MOODS } from '../lib/prompts';
 import { silence, toggle, useSound } from '../lib/sound';
+import { loadSkin, paintSkin, skinOf, skinReady, strapOf } from '../lib/skins';
 import { packUrl } from '../lib/stickers';
 import { titleOf, visuals } from '../lib/store';
+import { PIECES } from '../lib/strap';
 import type { Book, Entry, Media, PhotoShape, Placed } from '../lib/types';
 
 export function StuckBody({ p }: { p: Placed }) {
@@ -44,16 +46,67 @@ export const Stuck = ({ items }: { items: Placed[] }) =>
     </div>
   ) : null;
 
-export const Cover = memo(({ book, bare }: { book: Pick<Book, 'name' | 'cover'>; bare?: boolean }) => {
-  const c = book.cover;
+/** A ready-made cover, drawn for the size it is shown at. */
+const Skinned = memo(({ book }: { book: Pick<Book, 'name' | 'cover'> }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { style, photo, color, items } = book.cover;
+  const worded = items.some((i) => i.type === 'text');
+  useLayoutEffect(() => {
+    const el = ref.current!, skin = skinOf(style)!;
+    let gone = false;
+    const paint = () => {
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (gone || !w || !h) return;
+      // Small ones are drawn larger than they are, which keeps cloth and thin lines calm.
+      const px = Math.min(1000, Math.max(300, Math.round(w * Math.min(devicePixelRatio || 1, 3))));
+      el.width = px;
+      el.height = Math.round((px * h) / w);
+      const c = el.getContext('2d')!;
+      c.scale(px / 1000, px / 1000);
+      paintSkin(c, skin, book, (h * 1000) / w);
+    };
+    if (skinReady(skin, photo)) paint(); else void loadSkin(skin, photo).then(paint);
+    return () => { gone = true; };
+  }, [style, photo?.file, color, book.name, worded]);
+  return <canvas ref={ref} />;
+});
+/** The wire of a spiral book, which goes around its edge. */
+const Coils = ({ holes }: { holes: number[] }) => (
+  <svg className="coils" viewBox="0 0 100 1000" preserveAspectRatio="none" aria-hidden="true">
+    {holes.flatMap((v) => [-4, 4].map((d) => { const y = 25 + v * 949 + d, a = `M100 ${y}C70 ${y - 13} 6 ${y - 11} 4 ${y - 3}S60 ${y + 5} 92 ${y + 2}`; return [<path key={v + d + 'a'} d={a} stroke="#17171a" />, <path key={v + d + 'b'} d={a} stroke="#9a9da4" className="thin" />]; }))}
+  </svg>
+);
+
+/** The elastic that keeps a book shut. A loose one is cut in short pieces, which bend together when it is pulled: see strap.ts. */
+export const Strap = ({ cover, loose }: { cover: Pick<Book['cover'], 'color' | 'style'>; loose?: boolean }) => (
+  <div className={loose ? 'strap loose' : 'strap'} style={{ '--strap': strapOf(cover) } as CSSProperties} aria-hidden="true">
+    {loose && Array.from({ length: PIECES }, (_, i) => <i key={i} style={{ top: `${(i / PIECES) * 100}%`, height: `calc(${100 / PIECES}% + 0.7px)` }} />)}
+  </div>
+);
+
+export const Cover = memo(({ book, bare, loose }: { book: Pick<Book, 'name' | 'cover'>; bare?: boolean; /** Its elastic is about to be taken off. */ loose?: boolean }) => {
+  const c = book.cover, skin = skinOf(c.style);
+  if (skin) return (
+    <>
+      <div className="cover made" style={{ background: c.color }}>
+        <Skinned book={book} />
+        {!bare && <Stuck items={c.items} />}
+      </div>
+      {skin.bind.out && <Coils holes={skin.bind.holes} />}
+      <Strap cover={c} loose={loose} />
+    </>
+  );
   return (
-    <div className="cover" style={{ background: c.color }}>
-      {c.photo ? <img src={src.full(c.photo)} alt="" /> : (
-        <svg viewBox="0 0 148 200" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style={{ position: 'absolute' }} dangerouslySetInnerHTML={{ __html: PATTERNS[c.pattern]?.svg ?? '' }} />
-      )}
-      {!bare && <Stuck items={c.items} />}
-      {!bare && !c.items.some((i) => i.type === 'text') && <div className="title">{book.name}</div>}
-    </div>
+    <>
+      <div className="cover" style={{ background: c.color }}>
+        {c.photo ? <img src={src.full(c.photo)} alt="" /> : (
+          <svg viewBox="0 0 148 200" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" style={{ position: 'absolute' }} dangerouslySetInnerHTML={{ __html: PATTERNS[c.pattern]?.svg ?? '' }} />
+        )}
+        {!bare && <Stuck items={c.items} />}
+        {!bare && !c.items.some((i) => i.type === 'text') && <div className="title">{book.name}</div>}
+      </div>
+      <Strap cover={c} loose={loose} />
+    </>
   );
 });
 

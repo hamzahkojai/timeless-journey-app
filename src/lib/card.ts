@@ -54,7 +54,7 @@ export function wrap(text: string, max: number, width: (s: string) => number): s
   return out;
 }
 
-interface Block { lines: string[]; font: string; step: number; height: number }
+export interface Block { lines: string[]; font: string; step: number; height: number }
 
 /** The largest size at which the text fits, or the smallest with the end cut off. */
 export function fit(c: Ctx, text: string, font: (px: number) => string, sizes: [number, number], w: number, h: number, lead = 1.3): Block {

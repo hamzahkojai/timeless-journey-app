@@ -5,6 +5,7 @@ import '@fontsource/caveat/500.css';
 import { createRoot } from 'react-dom/client';
 import { speak } from './lib/lang';
 import { native } from './lib/native';
+import './fonts.css';
 import './styles.css';
 
 // The screens are loaded after the language is known: many keep their words from the moment they are loaded.

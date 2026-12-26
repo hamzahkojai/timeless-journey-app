@@ -42,7 +42,7 @@ export function PrintBook({ bookId }: { bookId?: string }) {
     try {
       await cardFonts();
       const book = from ? books[from] : undefined;
-      const done = await makeBook({ name: book?.name ?? 'Timeless Journey', color: book?.cover.color ?? '#1f3a56', photo: book?.cover.photo }, settings.name, chosen, want, setPart, () => stopped.current);
+      const done = await makeBook({ name: book?.name ?? 'Timeless Journey', color: book?.cover.color ?? '#1f3a56', photo: book?.cover.photo, cover: book?.cover }, settings.name, chosen, want, setPart, () => stopped.current);
       if (done && !stopped.current) setMade(done);
     } catch (e) {
       if (!stopped.current) fail(e);

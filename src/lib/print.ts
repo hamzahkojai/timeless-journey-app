@@ -5,8 +5,9 @@ import { firstName } from './firsts';
 import { amount, t } from './lang';
 import { native, src } from './native';
 import { deflate, PAGE, Pdf, type Leaf } from './pdf';
+import { loadSkin, paintSkin, skinOf } from './skins';
 import { titleOf, visuals } from './store';
-import type { Book, Entry, Media } from './types';
+import type { Book, Cover, Entry, Media } from './types';
 
 /** Lays a journal out as an A5 book. Everything is measured in tenths of a millimetre. */
 export const W = 1480, H = 2100;
@@ -24,7 +25,7 @@ type Op =
   | { t: 'play'; x: number; y: number; text: string }
   | { t: 'logo'; x: number; y: number; size: number }
   | { t: 'pic'; m: Media; x: number; y: number; w: number; h: number; shade?: number };
-export interface Sheet { ops: Op[]; paint?: string; month?: string }
+export interface Sheet { ops: Op[]; paint?: string; month?: string; /** The page is the book's ready-made cover. */ skin?: boolean }
 export interface Wanted { photos: boolean; place: boolean; songs: boolean }
 export interface Box { m: Media; x: number; y: number; w: number; h: number }
 
@@ -62,7 +63,7 @@ export function rowsOf(pics: Media[], width = INNER): Box[][] {
 }
 
 /** Every page of the book, before anything is drawn. `entries` come oldest first. */
-export function layOut(c: Ctx, book: { name: string; color: string; photo?: Media }, writer: string, entries: Entry[], want: Wanted): Sheet[] {
+export function layOut(c: Ctx, book: { name: string; color: string; photo?: Media; cover?: Cover }, writer: string, entries: Entry[], want: Wanted): Sheet[] {
   const set = (text: string, font: (p: number) => string, size: number, lead = 1.3, w = INNER) => fit(c, text, font, [size, size], w, 1e9, lead);
   const months = [...new Set(entries.map((e) => monthKey(e.at)))];
   const listed = months.length > 2 ? Math.ceil(months.length / 24) : 0;
@@ -188,7 +189,8 @@ export function layOut(c: Ctx, book: { name: string; color: string; photo?: Medi
     { t: 'text', b: set('Timeless Journey', (p) => `500 ${p}px ${SERIF}`, 58), x: W / 2, y: H / 2, color: '#fff', align: 'center' },
     { t: 'text', b: set([amount(entries.length, 'entri', 'entry', 'entries'), photos && amount(photos, 'gambar dan video', 'photo or video', 'photos and videos')].filter(Boolean).join(', '), small, 32), x: W / 2, y: H / 2 + 100, color: GOLD, align: 'center' },
   ];
-  return [{ ops: front, paint: book.color }, ...index, ...pages, { ops: back, paint: NAVY }];
+  const first: Sheet = skinOf(book.cover?.style) ? { ops: [], paint: book.color, skin: true } : { ops: front, paint: book.color };
+  return [first, ...index, ...pages, { ops: back, paint: NAVY }];
 }
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -251,7 +253,7 @@ const base64 = (parts: Uint8Array[]) => new Promise<string>((done, no) => {
 export interface Made { path: string; pages: number; size: number; looks: string[] }
 
 /** Draws the pages and writes them to a file, one at a time. `tell` hears how far along it is, from 0 to 1. */
-export async function makeBook(book: Pick<Book, 'name'> & { color: string; photo?: Media }, writer: string, entries: Entry[], want: Wanted, tell: (part: number) => void, stopped: () => boolean): Promise<Made | undefined> {
+export async function makeBook(book: Pick<Book, 'name'> & { color: string; photo?: Media; cover?: Cover }, writer: string, entries: Entry[], want: Wanted, tell: (part: number) => void, stopped: () => boolean): Promise<Made | undefined> {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * DOTS);
   canvas.height = Math.round(H * DOTS);
@@ -285,6 +287,18 @@ export async function makeBook(book: Pick<Book, 'name'> & { color: string; photo
         l.scale(444 / W, 444 / W);
         l.fillStyle = s.paint ?? '#fff';
         l.fillRect(0, 0, W, H);
+      }
+      const skin = s.skin ? skinOf(book.cover?.style) : undefined;
+      if (skin) {
+        await loadSkin(skin, book.cover!.photo);
+        const pic = document.createElement('canvas'), x = pic.getContext('2d')!, tall = (H * 1000) / W;
+        pic.width = canvas.width;
+        pic.height = canvas.height;
+        x.scale(canvas.width / 1000, canvas.width / 1000);
+        paintSkin(x, skin, { name: book.name, cover: { ...book.cover!, items: [] } }, tall);
+        leaf.photos.push({ data: await jpeg(pic), px: pic.width, py: pic.height, x: 0, y: 0, w: PAGE.w, h: PAGE.h });
+        leaf.said.push({ text: book.name, x: 60, y: PAGE.h / 2, size: 24, w: PAGE.w - 120 });
+        l?.drawImage(pic, 0, 0, W, H);
       }
       for (const o of s.ops) {
         if (o.t !== 'pic') continue;

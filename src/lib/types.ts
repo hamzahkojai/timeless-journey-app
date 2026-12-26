@@ -91,7 +91,10 @@ export interface Entry {
 
 export interface Cover {
   color: string;
+  /** Used when there is no style. */
   pattern: string;
+  /** A ready-made cover, by its key in skins.ts. */
+  style?: string;
   photo?: Media;
   items: Placed[];
 }

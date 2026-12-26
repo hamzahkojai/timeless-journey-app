@@ -81,13 +81,12 @@ function Slide<T extends Shown>({ m, find, play, ...p }: { m: T; find: (m: T) =>
 
 const own = (m: Shown) => ({ full: src.full(m as Media), small: src.thumb(m as Media) });
 
-/** Photos and videos over the whole screen, one swipe apart. `play` opens the phone's own player, for a video that can't play here. */
-export function Viewer<T extends Shown>({ all, first, play, close, find = own, total = all.length, seen, foot }: { all: T[]; first: number; play: (m: T) => void; close: () => void; find?: (m: T) => Pics | Promise<Pics>; total?: number; seen?: (at: number) => void; foot?: (m: T) => ReactNode }) {
+/** Photos and videos over the whole screen, one swipe apart. `play` opens the phone's own player, for a video that can't play here. `from` is how many come before the first of `all`. */
+export function Viewer<T extends Shown>({ all, first, play, close, find = own, total = all.length, from = 0, foot }: { all: T[]; first: number; play: (m: T) => void; close: () => void; find?: (m: T) => Pics | Promise<Pics>; total?: number; from?: number; foot?: (m: T) => ReactNode }) {
   useLayer(close);
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(first);
   const [big, setBig] = useState(false);
-  useEffect(() => seen?.(at), [at]);
   useEffect(() => { row.current!.scrollLeft = first * row.current!.clientWidth; }, []);
   // Turning the phone changes the width of every slide.
   useEffect(() => {
@@ -104,7 +103,7 @@ export function Viewer<T extends Shown>({ all, first, play, close, find = own, t
           </div>
         ))}
       </div>
-      <div className="float"><button className="icon" onClick={close} aria-label={t('Tutup', 'Close')}><X /></button><span className="grow" />{total > 1 && <span className="count">{at + 1} / {total}</span>}</div>
+      <div className="float"><button className="icon" onClick={close} aria-label={t('Tutup', 'Close')}><X /></button><span className="grow" />{total > 1 && <span className="count">{from + at + 1} / {total}</span>}</div>
       {foot && all[at] && <div className="foot">{foot(all[at])}</div>}
     </motion.div>
   );

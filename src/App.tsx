@@ -5,6 +5,7 @@ import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closedBox } from './lib/bend';
 import { arrive, flight, takeOff, within } from './lib/flight';
+import { unstrap } from './lib/strap';
 import openingFilm from './assets/opening.mp4';
 import { lang, t, type Lang } from './lib/lang';
 import { changeLang, LANGS, relanged } from './lib/relang';
@@ -148,6 +149,11 @@ function Opening({ book, from, done }: { book: Book; from: DOMRect; done: () => 
       f?.land();
       if (to.twin && f) await within(f.shown, 2600);
       if (off) return;
+      // Nothing else is drawn now, so the elastic moves smoothly.
+      const strap = unstrap(el.querySelector(':scope > .strap'));
+      if (to.twin) await strap; else await within(strap, 300);
+      f?.loosen();
+      if (off) return;
       await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: to.twin ? 150 : 260, fill: 'both', easing: 'ease-out' }).finished.catch(() => {});
       if (!off) done();
     })();
@@ -156,7 +162,7 @@ function Opening({ book, from, done }: { book: Book; from: DOMRect; done: () => 
   if (!to) return null;
   return (
     <div ref={box} className="flying" style={{ left: to.x, top: to.y, width: to.w, height: to.h }}>
-      <Cover book={book} />
+      <Cover book={book} loose />
       <div ref={shelf} style={{ position: 'absolute', left: 0, top: 0, width: from.width, height: from.height, borderRadius: 'inherit', transformOrigin: '0 0', transform: `scale(${to.w / from.width}, ${to.h / from.height})` }}><Cover book={book} /></div>
     </div>
   );

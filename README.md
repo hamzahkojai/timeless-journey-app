@@ -4,7 +4,7 @@ Jurnal harian untuk Android: gambar, video, suara, lagu, stiker, lokasi dan soal
 
 ## Download
 
-**[Download Timeless Journey 1.21 (APK, 17 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
+**[Download Timeless Journey 1.24 (APK, 17 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
 
 Untuk Android 10 ke atas. iPhone tak boleh.
 
@@ -20,11 +20,13 @@ Dah ada versi lama? Pasang je versi baru atas app tu, jurnal kau tak hilang. Lin
 
 - **Animasi pembukaan 3D.** Jurnal terbuka jadi dunia kertas bila app dibuka dari ikon. Tekan skrin untuk langkau. Tak dimainkan bila app dibuka dari widget, notifikasi atau app lain.
 - **Rak buku.** Banyak buku, setiap satu dengan kulit yang boleh dihias: warna, corak, gambar, tulisan dan stiker.
+- **17 style kulit siap.** Kain, kulit, klasik, spiral, batik, marmar, neon dan lain-lain, dengan nama buku tu sendiri, boleh tukar warna dan letak gambar. Dilukis dalam `src/lib/skins.ts` dengan bahan dari `src/assets/skins` (dibuat oleh `tools/covers/skins.py`, tiada gambar orang lain). Sama atas rak, pada buku 3D dan dalam buku PDF.
+- **Tali getah** pada setiap buku. Ditarik keluar dulu sebelum buku terbuka, dan dipasang balik bila buku ditutup (`src/lib/strap.ts`).
 - **Buku ring 3D.** Setiap entri jadi dua muka scrapbook: gambar di kiri, cerita di kanan. Page melengkung ikut jari, berkipas bila slider ditarik, dan kulitnya boleh ditutup. Dilukis dengan WebGL2 (`src/lib/binder.ts`, `leafart.ts`, `bend.ts`); telefon yang tak boleh WebGL2 dapat paparan kad kipas yang lama.
 - **Lagu.** Dimainkan sebagai vinil, CD, kaset atau album.
 - **Rak lagu.** Semua lagu dalam entri jadi piring hitam atas rak. Tekan satu: cover naik, piring keluar, jarum turun, lagu main, dan entrinya boleh dibuka.
 - **Stiker.** 90 stiker bergerak, 170 stiker 3D, lukisan, kata-kata, serta gambar dan GIF sendiri. Sumber dan lesen dalam `public/stickers/README.md`.
-- **Media.** Kamera telefon untuk gambar dan video tanpa had masa, rakaman suara, dan galeri dalam app.
+- **Media.** Kamera telefon untuk gambar dan video tanpa had masa, rakaman suara, dan galeri dalam app, dengan pemegang di tepi untuk terus ke gambar lama.
 - **Tarikh ikut gambar.** Tarikh, masa dan lokasi dibaca dari EXIF, metadata video atau nama fail (contohnya gambar WhatsApp). Gambar dari beberapa hari boleh dipecahkan jadi entri ikut hari.
 - **Lagu.** Cari lagu (pratonton 30 saat dari iTunes) atau guna fail lagu sendiri.
 - **Kalendar, Media, Peta.** Kalendar bergambar, semua media ikut bulan, dan gambar di atas peta.

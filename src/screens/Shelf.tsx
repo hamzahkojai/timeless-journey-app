@@ -237,7 +237,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
       <Sheet open={!!menu} close={() => setMenu(undefined)} title={menu?.name}>
         {menu && (
           <>
-            <button className="option" onClick={() => { setMenu(undefined); open({ name: 'cover', bookId: menu.id }); }}>{t('Hias kulit buku', 'Decorate the cover')}</button>
+            <button className="option" onClick={() => { setMenu(undefined); open({ name: 'cover', bookId: menu.id }); }}>{t('Tukar style dan hias kulit', 'Change the cover style')}</button>
             {!!counts[menu.id] && <button className="option" onClick={() => { setMenu(undefined); open({ name: 'print', bookId: menu.id }); }}>{t('Buat buku PDF', 'Make a PDF book')}</button>}
             <button className="option" onClick={async () => { setMenu(undefined); const n = await askText(t('Tukar nama buku', 'Rename the book'), menu.name); if (n) saveBook({ ...menu, name: n }).catch(fail); }}>{t('Tukar nama', 'Rename')}</button>
             {list.length > 1 && (

@@ -1,13 +1,16 @@
 import { Maximize2, Minimize2 } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { landing, pageWidth, shape, turned } from '../lib/bend';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { closedBox, landing, pageWidth, shape, turned } from '../lib/bend';
 import { Binder, SPARE } from '../lib/binder';
 import { longDate } from '../lib/dates';
 import { flight, within } from '../lib/flight';
 import { t } from '../lib/lang';
-import { drawCover, drawPage, type Side } from '../lib/leafart';
+import { drawCover, drawPage, type Side, type Size } from '../lib/leafart';
+import { skinOf } from '../lib/skins';
+import { strapOn, unstrap } from '../lib/strap';
 import type { Book, Entry } from '../lib/types';
 import { useLayer } from './kit';
+import { Strap } from './pieces';
 
 type Props = { list: Entry[]; book: Book; open: (e: Entry) => void; /** The phone can't draw it. */ fail: () => void };
 
@@ -36,11 +39,26 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?: number; setAt: (n: number) => void; foot: (seek: (to: number, held: boolean) => void) => ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const latest = useRef({ list, book, setAt, fail });
-  latest.current = { list, book, setAt, fail };
+  const close = () => setShut((n) => n + 1);
+  const latest = useRef({ list, book, setAt, fail, close });
+  latest.current = { list, book, setAt, fail, close };
   const motor = useRef<Motor>(undefined);
   const drag = useRef<{ x: number; y: number; now: number; from: number; last: number; time: number; speed: number; moved: boolean; id: number }>(undefined);
   const [round, setRound] = useState(0);
+  // The elastic goes on when the book is closed, and comes off before it opens. Each closing counts one further.
+  const [shut, setShut] = useState(0);
+  const strap = useRef<HTMLDivElement>(null);
+  const undoing = useRef<Promise<void>>(undefined);
+  const undo = (ms: number) => {
+    if (!strap.current) return Promise.resolve();
+    return (undoing.current ??= unstrap(strap.current.firstElementChild, ms).then(() => {
+      undoing.current = undefined;
+      setShut(0);
+      if (motor.current) motor.current.shut = false;
+    }));
+  };
+  useLayoutEffect(() => { if (shut) void strapOn(strap.current?.firstElementChild); }, [shut]);
+  const spot = () => { const c = canvas.current!, b = closedBox(c.offsetWidth, c.offsetHeight); return { left: c.offsetLeft + b.x, top: c.offsetTop + b.y, width: b.w, height: b.h }; };
 
   useEffect(() => {
     let m: Motor | undefined;
@@ -50,12 +68,17 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
     const begin = () => {
       try { m = new Motor(el, latest, motor.current?.goal ?? start ?? -1); } catch (e) { console.warn(e); from?.show(); fail(); return; }
       const own = motor.current = m;
+      own.been = !fresh;
       if (!fresh) { el.style.opacity = '1'; return; }
       // The book shows itself once it is drawn, exactly where the one from the shelf landed, and opens.
       void Promise.all([from?.landed, within(own.ready, 1600)]).then(() => {
         if (gone) return;
         el.style.opacity = '1';
-        requestAnimationFrame(() => requestAnimationFrame(() => { from?.show(); setTimeout(() => { if (!gone && own.now < 0 && own.goal < 0) own.go(0, 0, true); }, 90); }));
+        own.quiet = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          from?.show();
+          void within(from?.loose ?? Promise.resolve(), 1500).then(() => setTimeout(() => { if (!gone && own.now < 0 && own.goal < 0) own.go(0, 0, true); }, 60));
+        }));
       });
     };
     // Setting up takes a moment, so the flight gets going first.
@@ -71,7 +94,7 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
   const ids = list.map((e) => e.id).join();
   const seen = useRef(ids);
   useEffect(() => {
-    if (seen.current !== ids) { seen.current = ids; motor.current?.jump(0); } else motor.current?.wake();
+    if (seen.current !== ids) { seen.current = ids; setShut(0); motor.current?.jump(0); } else motor.current?.wake();
   }, [ids, list, book]);
 
   /** Along the book, also when it lies on its side. */
@@ -98,7 +121,7 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
           if (!d || !m || d.id !== e.pointerId) return;
           const p = along(e), dx = p.x - d.x;
           if (!d.moved && Math.abs(dx) < 7) return;
-          if (!d.moved) { d.moved = true; d.x = p.x; return; }
+          if (!d.moved) { d.moved = true; d.x = p.x; void undo(280); return; }
           const now = Math.max(-1, Math.min(latest.current.list.length - 1, d.now - dx / page()));
           const dt = Math.max(1, e.timeStamp - d.time) / 1000;
           d.speed = d.speed * 0.6 + ((now - d.last) / dt) * 0.4;
@@ -111,7 +134,7 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
           drag.current = undefined;
           if (!d || !m) return;
           if (d.moved) return m.go(landing(d.from, m.now, e.timeStamp - d.time > 90 ? 0 : d.speed, list.length - 1), d.speed);
-          if (d.from < 0) return m.go(0);
+          if (d.from < 0) return void undo(460).then(() => m.go(0));
           const p = along(e), x = p.x / canvas.current!.offsetWidth;
           // The outer edges turn the page; the rest opens the entry.
           if (x > 0.86 && d.from < list.length - 1) return m.go(d.from + 1);
@@ -121,12 +144,13 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
         }}
         onPointerCancel={() => { const d = drag.current; drag.current = undefined; if (d) motor.current?.go(d.from); }}
       />
-      {foot((to, held) => motor.current?.seek(to, held))}
+      {!!shut && canvas.current && <div className="shut" ref={strap} key={shut} style={spot()}><Strap cover={book.cover} loose /></div>}
+      {foot((to, held) => { if (to >= 0) void undo(280); motor.current?.seek(to, held); })}
     </>
   );
 }
 
-type Latest = { current: Pick<Props, 'list' | 'book' | 'fail'> & { setAt: (n: number) => void } };
+type Latest = { current: Pick<Props, 'list' | 'book' | 'fail'> & { setAt: (n: number) => void; close: () => void } };
 
 /** Moves the book, and draws pages before they are needed. It rests when nothing moves. */
 class Motor {
@@ -141,12 +165,18 @@ class Motor {
   private frame = 0;
   private time = 0;
   private binder!: Binder;
-  private size!: { h: number; px: number; unit: number };
+  private size!: Size;
   private busy = false;
   private dead = false;
   private look: ResizeObserver;
   private told = NaN;
   private slow = false;
+  /** It has been open, so closing it puts the elastic on. */
+  been = false;
+  /** It lies closed, with the elastic on. */
+  shut = false;
+  /** Draws no more pages until it opens, so that nothing gets in the way of what moves. */
+  quiet = false;
   private tell!: () => void;
   /** The cover and the first two pages are drawn. */
   ready = new Promise<void>((ok) => { this.tell = ok; });
@@ -169,15 +199,16 @@ class Motor {
     this.canvas.height = Math.round(h * dots);
     const tall = shape(w, h), page = pageWidth(w, h, tall).open;
     if (!this.binder || Math.abs(tall - this.size.h / 1000) > 0.04) {
-      this.size = { h: Math.round(tall * 1000), px: Math.min(1000, Math.max(480, Math.round(page * dots * 1.1))), unit: 1000 / page };
+      const bind = skinOf(this.data.current.book.cover.style)?.bind;
+      this.size = { holes: bind?.holes, h: Math.round(tall * 1000), px: Math.min(1000, Math.max(480, Math.round(page * dots * 1.1))), unit: 1000 / page };
       if (this.binder) this.binder.shape(tall);
-      else this.binder = new Binder(this.canvas, tall, this.data.current.book.cover.color);
+      else this.binder = new Binder(this.canvas, tall, this.data.current.book.cover.color, bind);
     }
     return true;
   }
 
   go(to: number, speed = this.speed, slow = false) {
-    this.held = this.seeking = false;
+    this.held = this.seeking = this.quiet = false;
     this.slow = slow;
     this.goal = Math.max(-1, Math.min(this.last, to));
     if (this.goal !== this.now) this.way = Math.sign(this.goal - this.now);
@@ -233,6 +264,9 @@ class Motor {
     this.binder.draw({ now: this.now, fan: this.fan, curl: this.curl }, this.last, (j) => this.key(j, 'right'), (j) => this.key(j, 'left'));
     const at = Math.max(-1, Math.min(this.last, this.seeking ? this.goal : Math.round(this.now)));
     if (at !== this.told) { this.told = at; this.data.current.setAt(at); }
+    if (this.now > -0.4) this.been = true;
+    const shut = settled && this.now === -1 && this.been;
+    if (shut !== this.shut) { this.shut = shut; if (shut) this.data.current.close(); }
     if (!settled) this.frame = requestAnimationFrame(this.tick);
   };
 
@@ -245,7 +279,7 @@ class Motor {
 
   /** Draws one missing page at a time, the nearest first, and lets go of the farthest. */
   private feed(settled: boolean) {
-    if (this.busy) return;
+    if (this.busy || this.quiet) return;
     const { book } = this.data.current;
     const want: [string, () => Promise<HTMLCanvasElement>][] = [
       ['blank:front', () => drawPage(undefined, 'right', this.size, 0)], ['blank:back', () => drawPage(undefined, 'left', this.size, 0)],

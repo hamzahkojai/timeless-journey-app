@@ -1,41 +1,39 @@
 import { ArrowLeft, Check, ChevronDown, Clapperboard, FolderOpen, Heart, Image, ImageOff, Images, Play, Search, X, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { DAYS, dayKey, length, longDate } from '../lib/dates';
+import { DAYS, MONTHS, length, longDate } from '../lib/dates';
 import { t } from '../lib/lang';
 import { native, onPhone, pathUrl, type Album, type GalleryItem } from '../lib/native';
+import { COLS, GAP, HEAD, heightOf, rowAt, rows } from '../lib/rows';
 import { away, outside, useGallery } from '../lib/start';
 import { fail } from '../lib/store';
+import { forget, late, thumbNow, want } from '../lib/thumbs';
 import { Loop, useLayer } from '../ui/kit';
+import { Slider } from '../ui/Slider';
 import { Viewer } from '../ui/Viewer';
 
+/** The first photos come at once. The rest of the list follows in big parts, so that the handle at the side reaches the oldest photo. */
 const PAGE = 120;
-
-const late = <T,>(job: Promise<T>, ms: number) => Promise.race([job, new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+const REST = 2000;
+/** How far above and below the screen the photos are drawn already. */
+const AHEAD = 700;
+/** How many photos can be swiped through, each way, from the one that was opened. */
+const NEAR = 400;
 
 function Tile({ g, n, pick, look, lost }: { g: GalleryItem; n: number; pick: () => void; look: () => void; lost: () => void }) {
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(() => thumbNow(g.uri));
   const [bad, setBad] = useState(false);
   const whole = onPhone && g.kind === 'image' ? pathUrl(g.uri) : '';
   /** Without a preview, a photo shows its own file. Only when that fails too is the tile lost. */
   const miss = () => {
+    forget(g.uri);
     if (whole && url !== whole) return setUrl(whole);
     setBad(true);
     lost();
   };
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let off = false;
-    const o = new IntersectionObserver((x) => {
-      if (!x[0].isIntersecting) return;
-      o.disconnect();
-      late(native.galleryThumb({ uri: g.uri }), 15_000).then((r) => !off && setUrl(pathUrl(r.path))).catch(() => !off && miss());
-    }, { rootMargin: '400px' });
-    o.observe(box.current!);
-    return () => { off = true; o.disconnect(); };
-  }, []);
+  useEffect(() => (url ? undefined : want(g.uri, setUrl, miss)), []);
   return (
-    <div ref={box} className="pic" style={{ aspectRatio: '1' }}>
+    <div className="pic" style={{ aspectRatio: '1' }}>
       <button className="look" onClick={look} aria-label={g.kind === 'video' ? t('Tengok video', 'View video') : t('Tengok gambar', 'View photo')}>
       {bad && <ImageOff size={24} style={{ position: 'absolute', inset: 0, margin: 'auto', opacity: 0.5 }} />}
       {url && !bad && <img src={url} alt="" decoding="async" onError={miss} style={{ transform: n ? 'scale(0.86)' : undefined, transition: 'transform 0.2s' }} />}
@@ -93,10 +91,14 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
   const [browsing, setBrowsing] = useState(false);
   const [big, setBig] = useState<number>();
   const page = useRef<HTMLDivElement>(null);
-  const [lost, setLost] = useState(0);
+  const [lost, setLost] = useState<Set<string>>(new Set());
   const [chosen, setChosen] = useState<string[]>([]);
-  const end = useRef<HTMLDivElement>(null);
-  const loading = useRef(false);
+  const list = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(innerWidth);
+  const [tall, setTall] = useState(innerHeight);
+  const [top, setTop] = useState(0);
+  /** Goes up with every album that is opened, so a late answer for the one before is dropped. */
+  const turn = useRef(0);
   const finish = (uris: string[]) => {
     useGallery.setState({ job: undefined });
     done(uris);
@@ -110,13 +112,25 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
   };
   useLayer(step);
   const inside = browsing || album !== 'all';
+  const fill = async (id: string) => {
+    const mine = ++turn.current;
+    let all: GalleryItem[] = [];
+    for (let count = PAGE; ; count = REST) {
+      const { items: part } = await native.galleryPage({ album: id, from: all.length, count });
+      if (turn.current !== mine) return;
+      all = [...all, ...part];
+      // Shown at the start and at the end, so the list doesn't keep growing under the finger.
+      if (count === PAGE || part.length < count) setItems(all);
+      if (part.length < count) return;
+    }
+  };
   const load = async (more = false) => {
     away.on = true;
     try {
       const r = await native.openGallery({ more });
-      setItems((await native.galleryPage({ album: 'all', from: 0, count: PAGE })).items);
       setAlbum('all');
       setInfo(r);
+      void fill('all').catch(fail);
     } catch (e) {
       fail(e);
       setInfo({ access: 'none', albums: [] });
@@ -125,48 +139,41 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
     }
   };
   useEffect(() => void load(), []);
-  const now = useRef(album);
-  now.current = album;
   const show = async (id: string) => {
     setBrowsing(false);
     if (id === album) return;
     setAlbum(id);
     setItems([]);
-    const r = await native.galleryPage({ album: id, from: 0, count: PAGE }).catch((e) => { fail(e); return { items: [] }; });
-    if (now.current !== id) return;
     page.current?.scrollTo(0, 0);
-    setItems(r.items);
+    await fill(id).catch(fail);
   };
   const open = info?.albums.find((a) => a.id === album);
-  const next = async () => {
-    if (loading.current || !open || items.length >= open.count) return;
-    loading.current = true;
-    const r = await native.galleryPage({ album, from: items.length, count: PAGE }).catch(() => ({ items: [] }));
-    // Another album may have been opened meanwhile.
-    if (now.current === album) setItems((l) => [...l, ...r.items]);
-    loading.current = false;
-  };
-  const shots = useMemo(() => items.map((g) => ({ ...g, id: g.uri })), [items]);
   const toggle = (uri: string) => setChosen((c) => (c.includes(uri) ? c.filter((u) => u !== uri) : [...c, uri]));
   const find = async (g: GalleryItem) => {
     const small = await late(native.galleryThumb({ uri: g.uri }), 15_000).then((r) => pathUrl(r.path)).catch(() => '');
     return { full: onPhone ? pathUrl(g.uri) : small, small: !onPhone && g.kind === 'video' ? '' : small };
   };
   useEffect(() => {
-    if (!open || !items.length || items.length >= open.count || !end.current) return;
-    const o = new IntersectionObserver((x) => x[0].isIntersecting && void next(), { rootMargin: '1200px' });
-    o.observe(end.current);
+    const o = new ResizeObserver(() => {
+      setWide(page.current!.clientWidth);
+      setTall(page.current!.clientHeight);
+    });
+    o.observe(page.current!);
     return () => o.disconnect();
-  }, [items, album, info]);
-  const days = useMemo(() => {
-    const g: { key: string; at: number; items: GalleryItem[] }[] = [];
-    for (const i of items) {
-      const key = dayKey(i.at);
-      if (g[g.length - 1]?.key !== key) g.push({ key, at: i.at, items: [] });
-      g[g.length - 1].items.push(i);
-    }
-    return g;
-  }, [items]);
+  }, []);
+  const cell = (wide - GAP * (COLS - 1)) / COLS;
+  const lines = useMemo(() => rows(items, cell), [items, cell]);
+  // Only a new line on the screen draws the page again, not every pixel.
+  const moved = () => setTop(Math.floor((page.current!.scrollTop - list.current!.offsetTop) / HEAD) * HEAD);
+  const drawn = lines.slice(rowAt(lines, top - AHEAD), rowAt(lines, top + tall + AHEAD) + 1);
+  const month = (y: number) => {
+    const r = lines[rowAt(lines, y - list.current!.offsetTop + tall / 3)];
+    if (!r) return '';
+    const d = new Date(r.items[0].at);
+    return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  };
+  const near = big == null ? 0 : Math.max(0, big - NEAR);
+  const shots = useMemo(() => (big == null ? [] : items.slice(near, big + NEAR).map((g) => ({ ...g, id: g.uri }))), [items, big]);
   const files = async () => {
     const r = await outside(() => native.pickFiles({ type: 'media', multiple: true }));
     if (r?.uris.length) finish(r.uris);
@@ -190,27 +197,28 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
       )}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex' }}>
       <AnimatePresence>{browsing && info && <Albums albums={info.albums} now={album} pick={show} was={was.current} />}</AnimatePresence>
-      <div className="scroll" ref={page} style={{ paddingBottom: 'calc(var(--bottom) + 100px)' }}>
+      <div className="scroll" ref={page} onScroll={moved} style={{ paddingBottom: 'calc(var(--bottom) + 100px)' }}>
         {!info && <div className="empty"><Loop size={90} /></div>}
         {info?.access === 'some' && <button className="card row" style={{ width: '100%', padding: 14, marginBottom: 6 }} onClick={() => load(true)}><span className="grow small">{t('Kau benarkan sebahagian gambar sahaja.', 'You\'ve allowed only some photos.')}</span><strong className="small">{t('Pilih lagi', 'Choose more')}</strong></button>}
         {info?.access === 'none' && <div className="empty"><h2>{t('Galeri belum dibenarkan', 'No access to your gallery yet')}</h2><p>{t('Benarkan dalam Tetapan telefon, atau pilih melalui fail.', 'Allow it in your phone\'s Settings, or choose from files.')}</p><button className="btn gold" onClick={files}>{t('Pilih dari fail', 'Choose from files')}</button></div>}
         {info && info.access !== 'none' && !info.albums.length && <div className="empty"><p>{t('Tak ada gambar di sini.', 'No photos here.')}</p></div>}
-        {lost > 3 && <button className="card row" style={{ width: '100%', padding: 14 }} onClick={files}><span className="grow small">{t('Sebahagian gambar tak dapat dipaparkan.', 'Some photos can\'t be shown.')}</span><strong className="small">{t('Buka galeri telefon', 'Open phone gallery')}</strong></button>}
-        {days.map((d) => (
-          <section key={d.key + d.items[0].uri}>
-            <div className="row" style={{ padding: '14px 0 8px' }}>
-              <h3 className="grow">{DAYS[new Date(d.at).getDay()]}, {longDate(d.at)}</h3>
+        {lost.size > 3 && <button className="card row" style={{ width: '100%', padding: 14 }} onClick={files}><span className="grow small">{t('Sebahagian gambar tak dapat dipaparkan.', 'Some photos can\'t be shown.')}</span><strong className="small">{t('Buka galeri telefon', 'Open phone gallery')}</strong></button>}
+        <div ref={list} className="photolines" style={{ height: heightOf(lines) }}>
+          {drawn.map((d) => d.head ? (
+            <div key={'day' + d.from} className="row" style={{ top: d.top, height: d.tall }}>
+              <h3 className="grow cut">{DAYS[new Date(d.items[0].at).getDay()]}, {longDate(d.items[0].at)}</h3>
               <button className="small soft" style={{ padding: 8 }} onClick={() => {
                 const uris = d.items.map((i) => i.uri);
                 const all = uris.every((u) => chosen.includes(u));
                 setChosen(all ? chosen.filter((u) => !uris.includes(u)) : [...new Set([...chosen, ...uris])]);
               }}>{d.items.every((i) => chosen.includes(i.uri)) ? t('Nyahpilih', 'Deselect') : t('Pilih semua', 'Select all')}</button>
             </div>
-            <div className="grid">{d.items.map((g) => <Tile key={g.uri} g={g} lost={() => setLost((x) => x + 1)} n={chosen.indexOf(g.uri) + 1} pick={() => toggle(g.uri)} look={() => setBig(items.indexOf(g))} />)}</div>
-          </section>
-        ))}
-        <div ref={end} />
+          ) : (
+            <div key={d.items[0].uri} className="grid" style={{ top: d.top }}>{d.items.map((g, i) => <Tile key={g.uri} g={g} lost={() => setLost((x) => new Set(x).add(g.uri))} n={chosen.indexOf(g.uri) + 1} pick={() => toggle(g.uri)} look={() => setBig(d.from + i)} />)}</div>
+          ))}
+        </div>
       </div>
+      {!browsing && <Slider page={page} size={heightOf(lines)} label={month} />}
       </div>
       {chosen.length > 0 && !browsing && (
         <motion.button className="btn gold" initial={{ y: 80 }} animate={{ y: 0 }} onClick={() => finish(chosen)} style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(var(--bottom) + 18px)', minHeight: 56, borderRadius: 28, boxShadow: '0 8px 24px #0007' }}><Check size={20} /> {t('Masukkan', 'Add')} {chosen.length}</motion.button>
@@ -218,8 +226,8 @@ export function Gallery({ done }: { done: (uris: string[]) => void }) {
       <AnimatePresence>
         {big != null && (
           <Viewer
-            all={shots} first={big} total={open?.count} find={find} close={() => setBig(undefined)}
-            play={(g) => void outside(() => native.playVideo({ uri: g.uri }))} seen={(at) => { if (at > items.length - 8) void next(); }}
+            all={shots} first={big - near} from={near} total={open?.count} find={find} close={() => setBig(undefined)}
+            play={(g) => void outside(() => native.playVideo({ uri: g.uri }))}
             foot={(g) => {
               const k = chosen.indexOf(g.uri) + 1;
               return (

@@ -1,6 +1,6 @@
 {
   "name": "timeless-journey",
-  "version": "1.21.0",
+  "version": "1.24.0",
   "description": "Jurnal harian dengan gambar, video, suara dan lagu",
   "scripts": {
     "dev": "vite",
@@ -28,6 +28,11 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/oswald": "^6.0.0",
+    "@fontsource/righteous": "^6.0.0",
+    "@fontsource/stardos-stencil": "^6.0.0",
     "@types/leaflet": "^1.9.23",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

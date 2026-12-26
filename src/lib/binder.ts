@@ -1,5 +1,6 @@
 import { pageWidth, reach, turned } from './bend';
 import { HOLES, OUT, OVER } from './leafart';
+import type { Bind } from './skins';
 
 /** Draws the ring binder with WebGL: paper that bends as it turns, rings, covers and shadows. One unit is the width of a page. */
 
@@ -86,10 +87,11 @@ void main() {
 const SHINE = `#version 300 es
 precision highp float;
 in vec3 vN; out vec4 o;
+uniform vec3 uTone;
 void main() {
   vec3 n = normalize(vN);
   float l = 0.34 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.6, 0.8)))) + 0.9 * pow(max(0.0, dot(n, normalize(vec3(-0.1, 0.45, 0.9)))), 14.0);
-  o = vec4(vec3(0.86, 0.83, 0.78) * l, 1.0);
+  o = vec4(uTone * l, 1.0);
 }`;
 const FLAT = `#version 300 es
 precision highp float;
@@ -135,7 +137,7 @@ export class Binder {
   private aniso?: EXT_texture_filter_anisotropic | null;
   private color: [number, number, number];
 
-  constructor(private canvas: HTMLCanvasElement, private h: number, color: string) {
+  constructor(private canvas: HTMLCanvasElement, private h: number, color: string, private bind?: Bind) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
     if (!gl) throw new Error('No WebGL');
     this.gl = gl;
@@ -257,14 +259,21 @@ export class Binder {
 
     this.flat.use();
     const dark = this.color.map((v) => v * 0.6);
-    box(-0.06, -h / 2 - 0.036, 0.06, h / 2 + 0.036, floor + GAP * 1.4, [...dark, 1], 0);
-    box(-0.02, -h / 2 + 0.03, 0.02, h / 2 - 0.03, floor + GAP * 2.4, [0.55, 0.53, 0.5, 1], 0);
+    // The back of a bound book hides what holds the pages until it opens.
+    const b = this.bind, grown = b && !b.out ? ease : 1;
+    // Wire that is seen from outside has no back around it.
+    if (!b?.out) {
+      box(-0.06, -h / 2 - 0.036, 0.06, h / 2 + 0.036, floor + GAP * 1.4, [...dark, 1], 0);
+      if (grown > 0.02) box(-0.02 * grown, -h / 2 + 0.03, 0.02 * grown, h / 2 - 0.03, floor + GAP * 2.4, [0.55, 0.53, 0.5, 1], 0);
+    }
+    if (grown < 0.02) return;
     const m = this.metal;
     m.use();
     m.set('uCam', ...cam);
     m.set('uTilt', ...lean);
-    m.set('uRing', 0.05, 0.0085, -0.004);
-    for (const v of HOLES) {
+    m.set('uRing', 0.05 * grown, (b?.thick ?? 0.0085) * grown, -0.004);
+    m.set('uTone', ...(b?.tone ?? [0.86, 0.83, 0.78]));
+    for (const v of b?.holes ?? HOLES) {
       m.set('uY', h / 2 - v * h);
       this.meshes.ring.draw();
     }

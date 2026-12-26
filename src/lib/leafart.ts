@@ -4,6 +4,7 @@ import { clock, MONTHS, shortDate, sky, weekday } from './dates';
 import { firstName } from './firsts';
 import { src } from './native';
 import { MOODS } from './prompts';
+import { loadSkin, paintSkin, skinOf } from './skins';
 import { packUrl } from './stickers';
 import { titleOf, visuals } from './store';
 import type { Book, Entry, Media, Placed } from './types';
@@ -11,7 +12,7 @@ import type { Book, Entry, Media, Placed } from './types';
 /** Draws the pages of the scrapbook. A page is 1000 wide, and things may stick out a little past its edge. */
 export const OUT = 80, OVER = 60;
 export type Side = 'left' | 'right';
-export interface Size { /** The height of a page, when it is 1000 wide. */ h: number; /** Pixels across the page. */ px: number; /** Points of the drawing in one point of the screen. */ unit: number }
+export interface Size { /** The height of a page, when it is 1000 wide. */ h: number; /** Pixels across the page. */ px: number; /** Points of the drawing in one point of the screen. */ unit: number; /** Where the holes are, from 0 to 1 down the page. */ holes?: number[] }
 
 type Ctx = CanvasRenderingContext2D;
 type Img = HTMLImageElement;
@@ -255,16 +256,18 @@ function paper(c: Ctx, h: number, color: string, side: Side, r: () => number, ta
 }
 
 export const HOLES = [0.09, 0.2, 0.42, 0.58, 0.8, 0.91];
-function holes(c: Ctx, h: number, side: Side) {
+function holes(c: Ctx, h: number, side: Side, spots = HOLES) {
   const x = side === 'left' ? 950 : 50;
-  for (const v of HOLES) {
+  // Many holes are small ones.
+  const r = spots.length > 12 ? 9 : 13;
+  for (const v of spots) {
     c.fillStyle = 'rgba(255,255,255,.55)';
     c.beginPath();
-    c.arc(x, v * h, 21, 0, 7);
+    c.arc(x, v * h, r + 8, 0, 7);
     c.fill();
     c.fillStyle = '#3a2417';
     c.beginPath();
-    c.arc(x, v * h, 13, 0, 7);
+    c.arc(x, v * h, r, 0, 7);
     c.fill();
   }
 }
@@ -405,7 +408,7 @@ export async function drawPage(e: Entry | undefined, side: Side, size: Size, n: 
   const r = dice((e?.id ?? 'blank' + n) + side);
   paper(c, size.h, e ? colorOf(e, side) : PAPERS[0], side, r, e && n > 0 ? { n, text: shortDate(e.at) } : undefined);
   if (e) await (side === 'left' ? leftPage : rightPage)(c, e, size, r);
-  holes(c, size.h, side);
+  holes(c, size.h, side, size.holes);
   return canvas;
 }
 
@@ -416,6 +419,17 @@ export async function drawCover(book: Pick<Book, 'name' | 'cover'>, size: Size):
   c.beginPath();
   c.roundRect(x, y, w, h, [14, 46, 46, 14]);
   c.clip();
+  const skin = skinOf(v.style);
+  if (skin) {
+    await loadSkin(skin, v.photo);
+    c.translate(x, y);
+    c.save();
+    c.scale(w / 1000, w / 1000);
+    paintSkin(c, skin, book, (h * 1000) / w, true);
+    c.restore();
+    await placed(c, v.items, w, h);
+    return canvas;
+  }
   c.fillStyle = v.color;
   c.fillRect(x, y, w, h);
   c.fillStyle = c.createPattern(speckle(), 'repeat')!;
