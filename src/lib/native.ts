@@ -10,6 +10,15 @@ export interface GalleryItem {
   at: number;
   duration?: number;
 }
+/** A photo that is not in the journal: on the phone (`uri`), or picked from Google Photos (`uri`, and `file` for the small copy). */
+export interface OldPhoto {
+  id: string;
+  kind: 'image' | 'video';
+  at: number;
+  uri?: string;
+  file?: string;
+  duration?: number;
+}
 export interface Album {
   /** "all", "liked", "image" and "video" are the phone's own groups. Any other is a folder, which has a name. */
   id: string;
@@ -69,6 +78,13 @@ export interface JournalNative {
   galleryPage(o: { album: string; from: number; count: number }): Promise<{ items: GalleryItem[] }>;
   galleryThumb(o: { uri: string }): Promise<{ path: string }>;
   importMedia(o: { uri: string; id: string }): Promise<RawMedia>;
+  /** Photos within `near` days of today's date in other years, and all small copies from Google Photos. Never asks for permission. */
+  oldPhotos(o: { near: number }): Promise<{ access: 'all' | 'some' | 'none'; phone: OldPhoto[]; google: OldPhoto[]; size: number }>;
+  oldPicture(o: { uri: string; max: number }): Promise<{ path: string }>;
+  /** Opens the phone's photo picker, and keeps a small copy of each photo that is chosen. */
+  pickOldPhotos(): Promise<{ picked: number; added: number; same: number; undated: number }>;
+  dropOldPhotos(o: { ids: string[] }): Promise<void>;
+  saveOldPhoto(o: { uri: string } | { file: string }): Promise<void>;
   pickFiles(o: { type: 'media' | 'image' | 'audio'; multiple?: boolean }): Promise<{ uris: string[] }>;
   capture(o: { kind: 'image' | 'video'; id: string }): Promise<{ media?: RawMedia }>;
   /** What was caught from the home screen widget, and is waiting for a page. */
@@ -90,10 +106,17 @@ export interface JournalNative {
   stopTalk(o: { keep: boolean }): Promise<void>;
   locate(o: { quiet?: boolean }): Promise<FoundPlace>;
   placeName(o: { lat: number; lon: number }): Promise<FoundPlace>;
+  /** Places anywhere in the world by name, from the phone's own map service. Needs internet. */
+  searchPlaces(o: { term: string; lat?: number; lon?: number }): Promise<{ places: FoundPlace[] }>;
   phoneSongs(o: { ask?: boolean }): Promise<{ allowed: boolean; songs: PhoneSong[] }>;
   searchSongs(o: { term: string }): Promise<{ json: string }>;
   readPage(o: { url: string }): Promise<{ url: string; text: string }>;
-  keepImage(o: { url: string; id: string }): Promise<RawMedia>;
+  /** The page through a hidden browser. `image` is the biggest picture near its top. */
+  lookPage(o: { url: string }): Promise<{ url: string; text: string; image?: string }>;
+  /** The link opened for the writer, who takes the picture they see. Without `image`, they closed it. */
+  pickPage(o: { url: string }): Promise<{ url?: string; text?: string; image?: string }>;
+  /** `from` is the page the picture is on. */
+  keepImage(o: { url: string; id: string; from?: string }): Promise<RawMedia>;
   playVideo(o: { file: string } | { uri: string }): Promise<void>;
   openLink(o: { url: string }): Promise<void>;
   share(o: { files: string[]; text?: string }): Promise<void>;
@@ -154,6 +177,9 @@ export const src = {
   thumb: (m: { file: string; thumb?: string }) => (m.thumb ? url('thumbs', m.thumb) : ''),
   full: (m: { file: string; view?: string }) => (m.view ? url('thumbs', m.view) : url('media', m.file)),
   file: (m: { file: string }) => url('media', m.file),
+  old: (file: string) => url('throwback', file),
+  /** The same file, as the phone finds it. */
+  oldPath: (file: string) => (onPhone ? `file://${base}/throwback/${file}` : `web:${file}`),
 };
 
 export const newId = () => Date.now().toString(36) + '-' + crypto.getRandomValues(new Uint32Array(2)).reduce((s, n) => s + n.toString(36), '');

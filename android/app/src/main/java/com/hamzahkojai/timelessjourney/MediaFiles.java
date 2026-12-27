@@ -210,7 +210,7 @@ final class MediaFiles {
         return decode(ImageDecoder.createSource(f), max, size);
     }
 
-    private static Bitmap decode(ImageDecoder.Source from, int max, int[] size) throws IOException {
+    static Bitmap decode(ImageDecoder.Source from, int max, int[] size) throws IOException {
         return ImageDecoder.decodeBitmap(from, (d, info, src) -> {
             size[0] = info.getSize().getWidth();
             size[1] = info.getSize().getHeight();
@@ -220,7 +220,7 @@ final class MediaFiles {
         });
     }
 
-    private static Bitmap shrink(Bitmap b, int max) {
+    static Bitmap shrink(Bitmap b, int max) {
         float k = (float) max / Math.max(b.getWidth(), b.getHeight());
         if (k >= 1) return b;
         return Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
@@ -259,18 +259,18 @@ final class MediaFiles {
         try {
             return ctx.getContentResolver().loadThumbnail(uri, new Size(320, 320), stop);
         } catch (IOException | RuntimeException e) {
-            return readSmall(uri);
+            return readSmall(uri, 320);
         } finally {
             clock.removeCallbacks(late);
         }
     }
 
-    Bitmap readSmall(Uri uri) throws IOException {
-        if (!uri.toString().contains("/video/")) return decode(ImageDecoder.createSource(ctx.getContentResolver(), uri), 320, new int[2]);
+    Bitmap readSmall(Uri uri, int max) throws IOException {
+        if (!uri.toString().contains("/video/")) return decode(ImageDecoder.createSource(ctx.getContentResolver(), uri), max, new int[2]);
         MediaMetadataRetriever m = new MediaMetadataRetriever();
         try {
             m.setDataSource(ctx, uri);
-            Bitmap b = m.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 320);
+            Bitmap b = m.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, max, max);
             if (b == null) throw new IOException(Words.t("Video tak ada gambar", "The video has no picture"));
             return b;
         } finally {

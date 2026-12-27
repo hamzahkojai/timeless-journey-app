@@ -2,6 +2,7 @@ package com.hamzahkojai.timelessjourney;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,7 +31,8 @@ final class WebPage {
         this.c = c;
     }
 
-    static WebPage open(String address, String agent) throws IOException {
+    /** `from` is the page a picture is on: some sites give their pictures only to visitors of their own pages. Null reads a page. */
+    static WebPage open(String address, String agent, String from) throws IOException {
         URL at = new URL(secure(address));
         for (int hop = 0; hop < 8; hop++) {
             HttpURLConnection c = (HttpURLConnection) at.openConnection();
@@ -40,6 +42,8 @@ final class WebPage {
             c.setReadTimeout(12_000);
             c.setRequestProperty("User-Agent", agent);
             c.setRequestProperty("Accept-Language", "ms,en;q=0.8");
+            c.setRequestProperty("Accept", from == null ? "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8" : "image/webp,image/png,image/jpeg,image/*;q=0.8,*/*;q=0.5");
+            if (from != null && from.startsWith("https://")) c.setRequestProperty("Referer", from);
             int code = c.getResponseCode();
             String next = c.getHeaderField("Location");
             if (code >= 300 && code < 400 && next != null) {
@@ -81,12 +85,18 @@ final class WebPage {
         return new String(out.toByteArray(), set);
     }
 
-    String imageExt() {
-        String type = c.getContentType() == null ? "" : c.getContentType().toLowerCase(Locale.ROOT);
-        if (type.startsWith("image/jpeg") || type.startsWith("image/jpg")) return ".jpg";
-        if (type.startsWith("image/png")) return ".png";
-        if (type.startsWith("image/webp")) return ".webp";
-        if (type.startsWith("image/gif")) return ".gif";
+    /** The kind of picture in a file, by its first bytes: what sites say about it is often wrong. */
+    static String imageExt(File f) throws IOException {
+        byte[] b = new byte[12];
+        try (InputStream in = new FileInputStream(f)) {
+            for (int n = 0, k; n < b.length && (k = in.read(b, n, b.length - n)) > 0; ) n += k;
+        }
+        String t = new String(b, StandardCharsets.ISO_8859_1);
+        if (t.startsWith("\u00ff\u00d8\u00ff")) return ".jpg";
+        if (t.startsWith("\u0089PNG")) return ".png";
+        if (t.startsWith("GIF8")) return ".gif";
+        if (t.startsWith("RIFF") && t.startsWith("WEBP", 8)) return ".webp";
+        if (t.startsWith("ftypavif", 4)) return ".avif";
         return null;
     }
 

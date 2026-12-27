@@ -1,4 +1,4 @@
-import { ArrowLeft, Camera, Images, MoreVertical, Pencil, Plus, Search, Share2, SquarePen, FolderInput, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Camera, Globe, ImagePlus, Images, MoreVertical, Pencil, Plus, RefreshCw, Search, Share2, SquarePen, FolderInput, Trash2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { bringIn } from '../lib/add';
@@ -8,11 +8,12 @@ import { amount, t } from '../lib/lang';
 import { native, src } from '../lib/native';
 import { hostOf, REST, STARTERS } from '../lib/sort';
 import { outside, pickFromGallery, shoot } from '../lib/start';
-import { blankEntry, close, fail, open, useApp } from '../lib/store';
+import { blankEntry, close, fail, open, toast, useApp } from '../lib/store';
 import type { Folder, Item, Media } from '../lib/types';
 import { useWide } from '../lib/wide';
-import { deleteFolder, deleteItem, keepLink, keepNote, keepPhotos, linkIn, mend, moveItem, newFolder, saveFolder, saveItem } from '../lib/vault';
+import { deleteFolder, deleteItem, dress, keepLink, keepNote, keepPhotos, linkIn, look, mend, moveItem, newFolder, saveFolder, saveItem, setPicture, takePicture } from '../lib/vault';
 import { ask, Sheet, useLayer } from '../ui/kit';
+import { LinkCard } from '../ui/LinkCard';
 import { Pic } from '../ui/pieces';
 import { Viewer } from '../ui/Viewer';
 import { useMore } from './BookView';
@@ -96,13 +97,19 @@ function FolderSheet({ f, on, close, gone }: { f?: Folder; on: boolean; close: (
   );
 }
 
-function ItemCard({ i, menu, onClick }: { i: Item; menu: () => void; onClick: () => void }) {
+function ItemCard({ i, side, menu, onClick }: { i: Item; side?: 'l' | 'r'; menu: () => void; onClick: () => void }) {
   const host = hostOf(i.url);
+  if (i.kind === 'link') {
+    return (
+      <LinkCard url={i.url!} title={i.title} note={i.note} media={i.media} side={side} big={!side} onClick={onClick}>
+        <button className="dots3" onClick={menu} aria-label={t('Pilihan', 'Options')}><MoreVertical size={17} /></button>
+      </LinkCard>
+    );
+  }
   return (
     <div className={`keep ${i.kind}`}>
       <button className="face" onClick={onClick} aria-label={i.title || i.note || host || t('Gambar', 'Photo')}>
-        {i.media ? <span className="shot2" style={i.kind === 'photo' && i.media.w && i.media.h ? { aspectRatio: Math.max(0.6, Math.min(1.6, i.media.w / i.media.h)) } : undefined}><Pic m={i.media} /></span>
-          : i.kind === 'link' && <span className="mono">{host.charAt(0).toUpperCase()}</span>}
+        {i.media && <span className="shot2" style={i.kind === 'photo' && i.media.w && i.media.h ? { aspectRatio: Math.max(0.6, Math.min(1.6, i.media.w / i.media.h)) } : undefined}><Pic m={i.media} /></span>}
         {(i.kind !== 'photo' || i.title || i.note) && (
           <span className="say2">
             {i.title && <b>{i.title}</b>}
@@ -126,14 +133,19 @@ function Items({ list, empty }: { list: Item[]; empty: string }) {
   const [zoom, setZoom] = useState<number>();
   const { n, end } = useMore(list.length, 40);
   const photos = list.filter((i) => i.kind === 'photo' && i.media);
-  const beside = useWide() ? 3 : 2;
+  // A link on its own gets the whole width.
+  const alone = list.length === 1 && list[0].kind === 'link';
+  const wide = useWide();
+  const beside = alone ? 1 : wide ? 3 : 2;
+  const bare = list.filter((i) => i.kind === 'link' && !i.media).map((i) => i.id).join();
+  useEffect(() => { if (bare) void dress(list); }, [bare]);
   const cols = useMemo(() => {
     const c: Item[][] = Array.from({ length: beside }, () => []);
     const h = c.map(() => 0);
     for (const i of list.slice(0, n)) {
       const k = h.indexOf(Math.min(...h));
       c[k].push(i);
-      h[k] += i.kind === 'photo' ? 1 / Math.max(0.6, Math.min(1.6, (i.media?.w ?? 1) / (i.media?.h ?? 1))) : i.kind === 'link' ? 1.15 : 0.5 + Math.min(1, (i.note?.length ?? 0) / 160);
+      h[k] += i.kind === 'photo' ? 1 / Math.max(0.6, Math.min(1.6, (i.media?.w ?? 1) / (i.media?.h ?? 1))) : i.kind === 'link' ? 1.45 : 0.5 + Math.min(1, (i.note?.length ?? 0) / 160);
     }
     return c;
   }, [list, n, beside]);
@@ -142,9 +154,17 @@ function Items({ list, empty }: { list: Item[]; empty: string }) {
     else if (i.kind === 'photo') setZoom(photos.indexOf(i));
     else setEdit(i);
   };
+  const picture = async (i: Item) => {
+    const all = await bringIn(await pickFromGallery());
+    if (all.length) await setPicture(i.id, all);
+  };
+  const again = async (i: Item) => {
+    await look(i.id, false).catch(() => {});
+    if (!useApp.getState().items[i.id]?.media) toast(t('Laman ni tak bagi gambar sendiri.', 'This page gives no picture by itself.'), { label: t('Ambil gambar', 'Take a picture'), run: () => void takePicture(i.id).catch(fail) });
+  };
   const write = (i: Item) => {
     const e = blankEntry(undefined, i.kind === 'photo' ? (i.media!.at ?? Date.now()) : Date.now());
-    if (i.kind === 'link') e.links = [{ url: i.url!, title: i.title }];
+    if (i.kind === 'link') e.links = [{ url: i.url!, title: i.title, media: i.media }];
     if (i.kind === 'photo') e.media = [i.media!];
     e.title = i.kind === 'link' ? i.title : undefined;
     e.text = i.note ?? '';
@@ -154,7 +174,7 @@ function Items({ list, empty }: { list: Item[]; empty: string }) {
   return (
     <>
       {!list.length && <div className="empty"><p>{empty}</p></div>}
-      <div className="masonry">{cols.map((c, k) => <div key={k}>{c.map((i) => <ItemCard key={i.id} i={i} menu={() => setMenu(i)} onClick={() => tap(i)} />)}</div>)}</div>
+      <div className={`masonry ${alone ? 'alone' : ''}`}>{cols.map((c, k) => <div key={k}>{c.map((i) => <ItemCard key={i.id} i={i} side={alone ? undefined : k * 2 < beside - 1 ? 'l' : 'r'} menu={() => setMenu(i)} onClick={() => tap(i)} />)}</div>)}</div>
       <div ref={end} />
       <Sheet open={!!menu} close={() => setMenu(undefined)} title={menu?.title || (menu?.kind === 'photo' ? t('Gambar ni', 'This photo') : menu?.kind === 'note' ? t('Nota ni', 'This note') : t('Link ni', 'This link'))}>
         {menu && (
@@ -162,6 +182,9 @@ function Items({ list, empty }: { list: Item[]; empty: string }) {
             <p className="small soft" style={{ paddingBottom: 6 }}>{t(`Disimpan ${longDate(menu.createdAt)} dalam`, `Saved ${longDate(menu.createdAt)} in`)} {folders[menu.folderId]?.name}</p>
             <button className="option" onClick={() => { setMoving(menu); setMenu(undefined); }}><FolderInput size={20} /> {t('Pindah folder', 'Move to another folder')}</button>
             <button className="option" onClick={() => { setEdit(menu); setMenu(undefined); }}><Pencil size={20} /> {t('Edit tajuk dan nota', 'Edit title and note')}</button>
+            {menu.kind === 'link' && <button className="option" onClick={() => { setMenu(undefined); picture(menu).catch(fail); }}><ImagePlus size={20} /> {menu.media ? t('Tukar gambar', 'Change the picture') : t('Letak gambar sendiri', 'Add your own picture')}</button>}
+            {menu.kind === 'link' && <button className="option" onClick={() => { setMenu(undefined); takePicture(menu.id).catch(fail); }}><Globe size={20} /> {t('Ambil gambar dari laman', 'Take a picture from the page')}</button>}
+            {menu.kind === 'link' && !menu.media && <button className="option" onClick={() => { setMenu(undefined); again(menu).catch(fail); }}><RefreshCw size={20} /> {t('Cari gambar lagi', 'Look for the picture again')}</button>}
             <button className="option" onClick={() => { setMenu(undefined); write(menu); }}><SquarePen size={20} /> {t('Tulis jurnal pasal ni', 'Write about this')}</button>
             <button className="option" onClick={() => { setMenu(undefined); void outside(() => native.share({ files: menu.kind === 'photo' ? [menu.media!.file] : [], text: [menu.title, menu.note, menu.url].filter(Boolean).join('\n') })); }}><Share2 size={20} /> {t('Kongsi', 'Share')}</button>
             <button className="option" style={{ color: 'var(--danger)' }} onClick={async () => { setMenu(undefined); if (await ask({ title: t('Buang simpanan ni?', 'Delete this?'), options: [{ id: 'y', label: t('Buang', 'Delete') }] })) deleteItem(menu.id).catch(fail); }}><Trash2 size={20} /> {t('Buang', 'Delete')}</button>

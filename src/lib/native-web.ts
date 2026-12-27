@@ -3,7 +3,7 @@ import exifr from 'exifr';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import type { Staged } from './convert';
 import type { Lang } from './lang';
-import { newId, webFiles, type AutoBackup, type GalleryItem, type JournalNative, type PhoneSong } from './native';
+import { newId, webFiles, type AutoBackup, type GalleryItem, type JournalNative, type OldPhoto, type PhoneSong } from './native';
 import type { Kind } from './types';
 import type { RawMedia } from './when';
 
@@ -102,11 +102,45 @@ export class JournalWeb extends WebPlugin implements JournalNative {
   async galleryThumb(o: { uri: string }) {
     return { path: URL.createObjectURL(this.picked.get(o.uri)!) };
   }
+  /** For tests: `window.old` stands in for the phone's photos, and `window.pick` for what is chosen in Google Photos. */
+  private olds = () => (window as { old?: { access?: 'all' | 'some' | 'none'; phone?: OldPhoto[] } }).old ?? {};
+  private cloud: OldPhoto[] = [];
+  async oldPhotos() {
+    return { access: this.olds().access ?? ('all' as const), phone: this.olds().phone ?? [], google: [...this.cloud], size: this.cloud.length * 180_000 };
+  }
+  async oldPicture(o: { uri: string }) {
+    return { path: o.uri };
+  }
+  async pickOldPhotos() {
+    const chosen = (window as { pick?: { url: string; at: number }[] }).pick ?? [];
+    let added = 0;
+    for (const { url, at } of chosen) {
+      const id = `g${url.length}-${at}`;
+      if (!at || this.cloud.some((c) => c.id === id)) continue;
+      const blob = await (await fetch(url)).blob();
+      webFiles.set(`${id}.jpg`, URL.createObjectURL(blob));
+      this.picked.set(`web:${id}.jpg`, new File([blob], `${id}.jpg`, { type: blob.type }));
+      this.cloud.push({ id, uri: url, file: `${id}.jpg`, kind: 'image', at });
+      added++;
+    }
+    const undated = chosen.filter((c) => !c.at).length;
+    return { picked: chosen.length, added, same: chosen.length - added - undated, undated };
+  }
+  async dropOldPhotos(o: { ids: string[] }) {
+    this.cloud = this.cloud.filter((c) => !o.ids.includes(c.id));
+  }
+  async saveOldPhoto(o: { uri: string } | { file: string }) {
+    this.download('uri' in o ? o.uri : webFiles.get(o.file)!, 'gambar.jpg');
+  }
   async pickFiles(o: { type: string; multiple?: boolean }) {
     const accept = o.type === 'audio' ? 'audio/*' : o.type === 'image' ? 'image/*' : 'image/*,video/*,audio/*';
     return { uris: (await this.choose(accept, !!o.multiple)).map((f) => this.remember(f)) };
   }
-  importMedia(o: { uri: string; id: string }) {
+  async importMedia(o: { uri: string; id: string }) {
+    if (!this.picked.has(o.uri)) {
+      const b = await (await fetch(o.uri)).blob();
+      return this.store(new File([b], 'gambar.jpg', { type: b.type }), o.id);
+    }
     return this.store(this.picked.get(o.uri)!, o.id);
   }
 
@@ -217,6 +251,9 @@ export class JournalWeb extends WebPlugin implements JournalNative {
   async placeName(o: { lat: number; lon: number }) {
     return o;
   }
+  async searchPlaces() {
+    return { places: [] };
+  }
   async searchSongs(o: { term: string }) {
     const r = await fetch(`https://itunes.apple.com/search?media=music&entity=song&limit=25&country=MY&term=${encodeURIComponent(o.term)}`);
     return { json: await r.text() };
@@ -224,6 +261,13 @@ export class JournalWeb extends WebPlugin implements JournalNative {
   async readPage(o: { url: string }) {
     const r = await fetch(o.url);
     return { url: r.url, text: await r.text() };
+  }
+  lookPage(o: { url: string }) {
+    return this.readPage(o);
+  }
+  async pickPage(o: { url: string }) {
+    const page = await this.readPage(o);
+    return { ...page, image: page.text.match(/<img[^>]*src="([^"]+)"/)?.[1] };
   }
   async keepImage(o: { url: string; id: string }) {
     const b = await (await fetch(o.url)).blob();

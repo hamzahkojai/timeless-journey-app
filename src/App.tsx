@@ -11,6 +11,7 @@ import openingFilm from './assets/opening.mp4';
 import { lang, t, type Lang } from './lib/lang';
 import { changeLang, LANGS, relanged } from './lib/relang';
 import { dress } from './lib/look';
+import { dressEntries } from './lib/vault';
 import { native, onPhone } from './lib/native';
 import { away, begin, openSnap, openWith, runLaunch, useGallery, type Way } from './lib/start';
 import { applyReminder, back, dropFiles, fail, filesOf, load, open, saveDraft, saveSettings, toast, useApp, type Screen, type Tab } from './lib/store';
@@ -40,6 +41,7 @@ import { SettingsView, Trash } from './screens/SettingsView';
 import { Shelf } from './screens/Shelf';
 import { SongShelf } from './screens/SongShelf';
 import { Story } from './screens/Story';
+import { ThenStory, ThrowbackView } from './screens/Throwback';
 import { FolderView, Vault } from './screens/Vault';
 import { ask, Overlays, Sheet } from './ui/kit';
 import { Cover } from './ui/pieces';
@@ -52,7 +54,7 @@ addEventListener('pointerdown', (e) => {
 }, true);
 const full = 'inset(0px 0px 0px 0px round 0px)';
 const enter = (s: Screen) =>
-  s.name === 'editor' ? { y: '100%' } : s.name === 'entry' && tapped ? { clipPath: tapped, opacity: 0.4, scale: 0.96 } : s.name === 'story' ? { clipPath: `circle(0% at 88% 6%)` } : { x: '100%' };
+  s.name === 'editor' ? { y: '100%' } : (s.name === 'entry' || s.name === 'then') && tapped ? { clipPath: tapped, opacity: 0.4, scale: 0.96 } : s.name === 'story' ? { clipPath: `circle(0% at 88% 6%)` } : { x: '100%' };
 
 const ease = [0.2, 0.8, 0.2, 1] as const;
 const TABS: [Tab, string, typeof Images][] = [['shelf', t('Rak', 'Shelf'), BookMarked], ['calendar', t('Kalendar', 'Calendar'), CalendarDays], ['media', 'Media', Images], ['map', t('Peta', 'Map'), MapIcon]];
@@ -121,6 +123,8 @@ function Render({ s }: { s: Screen }) {
     case 'folder': return <FolderView id={s.id} />;
     case 'settings': return <SettingsView />;
     case 'trash': return <Trash />;
+    case 'throwback': return <ThrowbackView />;
+    case 'then': return <ThenStory years={s.years} year={s.year} />;
     case 'story': return <Story ids={s.ids} title={s.title} />;
   }
 }
@@ -232,6 +236,14 @@ export function App() {
     return () => subs.forEach((s) => void s.then((x) => x.remove()));
   }, []);
 
+  const entries = useApp((s) => s.entries);
+  const items = useApp((s) => s.items);
+  useEffect(() => {
+    if (!ready || locked || splash) return;
+    const wait = setTimeout(() => void dressEntries().catch(() => {}), 2500);
+    return () => clearTimeout(wait);
+  }, [entries, items, ready, locked, splash]);
+
   const started = useRef(false);
   useEffect(() => {
     if (splash || locked || !ready || started.current) return;
@@ -304,8 +316,8 @@ export function App() {
               {stack.map((s) => (
                 <motion.div
                   key={s.key} style={{ position: 'absolute', inset: 0, zIndex: 2 }}
-                  initial={s.name === 'book' && opening ? { opacity: 0 } : enter(s)} animate={{ x: 0, y: 0, opacity: 1, scale: 1, ...(s.name === 'story' ? { clipPath: 'circle(150% at 88% 6%)' } : s.name === 'entry' ? { clipPath: full, transitionEnd: { clipPath: 'none' } } : {}) }}
-                  exit={s.name === 'editor' ? { y: '100%' } : s.name === 'story' || s.name === 'entry' ? { opacity: 0, scale: 0.94 } : { x: '100%' }} transition={{ duration: 0.34, ease }}
+                  initial={s.name === 'book' && opening ? { opacity: 0 } : enter(s)} animate={{ x: 0, y: 0, opacity: 1, scale: 1, ...(s.name === 'story' ? { clipPath: 'circle(150% at 88% 6%)' } : s.name === 'entry' || s.name === 'then' ? { clipPath: full, transitionEnd: { clipPath: 'none' } } : {}) }}
+                  exit={s.name === 'editor' ? { y: '100%' } : s.name === 'story' || s.name === 'entry' || s.name === 'then' ? { opacity: 0, scale: 0.94 } : { x: '100%' }} transition={{ duration: 0.34, ease }}
                 ><Render s={s} /></motion.div>
               ))}
             </AnimatePresence>

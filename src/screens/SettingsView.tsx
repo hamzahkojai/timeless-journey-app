@@ -1,4 +1,4 @@
-import { ArrowLeft, ArchiveRestore, Camera, Languages, LayoutGrid, Palette, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ArchiveRestore, Camera, Images, Languages, LayoutGrid, Palette, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import icon from '../assets/icon.webp';
 import { useAuto } from '../lib/auto';
@@ -83,6 +83,7 @@ export function SettingsView() {
               <div className="times" aria-label={t('Masa peringatan', 'Reminder times')}>{timesOf(r).map((t) => <span key={t}>{hhmm(t)}</span>)}</div>
             </div>
           </>}
+          <button className="option" onClick={() => open({ name: 'throwback' })}><Images size={19} /><span className="grow">Throwback<br /><span className="small soft">{t('Gambar lama dari phone dan Google Photos', 'Old photos from your phone and Google Photos')}</span></span></button>
           <div className="option"><span className="grow">{t('Tambah lokasi sendiri', 'Add location automatically')}<br /><span className="small soft">{t('Untuk entri baru pada hari yang sama', 'For new entries on the same day')}</span></span><Switch label={t('Tambah lokasi sendiri', 'Add location automatically')} on={s.autoPlace} set={async (on) => {
             if (on && !(await outside(() => native.locate({})))) return;
             put({ autoPlace: on });
@@ -106,7 +107,7 @@ export function SettingsView() {
           {room && <div className="option"><span className="grow">{t('Ruang digunakan', 'Space used')}</span><span className="soft">{bytes(room.used)}, {t(`baki ${bytes(room.free)}`, `${bytes(room.free)} free`)}</span></div>}
           <button className="option" onClick={() => open({ name: 'trash' })}><Trash2 size={19} /><span className="grow">{t('Tong sampah', 'Trash')}</span><span className="soft">{dead}</span></button>
         </Group>
-        <p className="small soft" style={{ paddingTop: 22 }}><strong>{t('Versi', 'Version')} {__VERSION__}</strong><br />{t('Stiker: The Metropolitan Museum of Art (CC0), Fluent Emoji oleh Microsoft (MIT) dan Noto Animated Emoji oleh Google (CC BY 4.0). Carian lagu oleh iTunes. Cakap jadi tulisan: whisper.cpp (MIT) dan Malaysian Whisper oleh Mesolitica.', 'Stickers: The Metropolitan Museum of Art (CC0), Fluent Emoji by Microsoft (MIT) and Noto Animated Emoji by Google (CC BY 4.0). Song search by iTunes. Speech to text: whisper.cpp (MIT) and Malaysian Whisper by Mesolitica.')}</p>
+        <p className="small soft" style={{ paddingTop: 22 }}><strong>{t('Versi', 'Version')} {__VERSION__}</strong><br />{t('Stiker: The Metropolitan Museum of Art (CC0), Fluent Emoji oleh Microsoft (MIT) dan Noto Animated Emoji oleh Google (CC BY 4.0). Carian lagu oleh iTunes. Nama tempat: Overture Maps Foundation (CDLA Permissive 2.0) dan Foursquare (Apache 2.0). Cakap jadi tulisan: whisper.cpp (MIT) dan Malaysian Whisper oleh Mesolitica.', 'Stickers: The Metropolitan Museum of Art (CC0), Fluent Emoji by Microsoft (MIT) and Noto Animated Emoji by Google (CC BY 4.0). Song search by iTunes. Place names: Overture Maps Foundation (CDLA Permissive 2.0) and Foursquare (Apache 2.0). Speech to text: whisper.cpp (MIT) and Malaysian Whisper by Mesolitica.')}</p>
         <p className="small soft" style={{ padding: '24px 4px 0' }}>{t('Jurnal ni disimpan dalam telefon kau sahaja. Kalau app dibuang, isinya hilang sekali, jadi export dulu.', 'This journal is stored only on your phone. If you uninstall the app, everything in it goes too, so export first.')}</p>
       </div>
       <Sheet open={pinning} close={() => setPinning(false)}>

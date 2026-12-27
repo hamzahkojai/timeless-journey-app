@@ -36,6 +36,15 @@ export interface Song {
 export interface Link {
   url: string;
   title?: string;
+  /** The picture of the page. */
+  media?: Media;
+  /** The times its picture was looked for and not found. */
+  tried?: Tried;
+}
+
+export interface Tried {
+  n: number;
+  at: number;
 }
 
 export interface Place {
@@ -135,6 +144,12 @@ export interface Settings {
   kids?: Kid[];
   /** With a PIN on, photos stay off the home screen unless this says otherwise. */
   widgetPhotos?: boolean;
+  /** Shopee's logo was taken off the links that had it as their picture. */
+  logosShed?: boolean;
+  /** False when photos from this day in other years stay off the home screen. */
+  throwback?: boolean;
+  /** Old photos that must not come up again, by their id. */
+  oldOff?: string[];
   lastBackup?: number;
   welcomed?: boolean;
   /** The last version opened on this phone, so an update can say it arrived. */
@@ -168,6 +183,7 @@ export interface Item {
   note?: string;
   /** The photo itself, or the picture of a link. */
   media?: Media;
+  tried?: Tried;
   /** Put in its folder by hand. Such items teach the app where the next ones go. */
   placed?: boolean;
   createdAt: number;

@@ -34,6 +34,7 @@ import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowManager;
+import android.webkit.MimeTypeMap;
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSArray;
@@ -57,11 +58,16 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipException;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -115,6 +121,7 @@ public class JournalPlugin extends Plugin {
     private File recording;
     private long lastProgress = 0;
     private PhoneLibrary library;
+    private OldPhotos old;
 
     @Override
     public void load() {
@@ -128,6 +135,7 @@ public class JournalPlugin extends Plugin {
         new File(data, "letters").mkdirs();
         files = new MediaFiles(getContext(), root);
         library = new PhoneLibrary(getContext().getContentResolver());
+        old = new OldPhotos(getContext(), root);
     }
 
     private void on(ExecutorService pool, PluginCall call, Job job) {
@@ -362,6 +370,101 @@ public class JournalPlugin extends Plugin {
             out.put(i.getData().toString());
         }
         return out;
+    }
+
+    // ---------- Photos of this day in other years ----------
+
+    @PluginMethod
+    public void oldPhotos(PluginCall call) {
+        on(heavy, call, () -> {
+            JSObject r = new JSObject();
+            String access = galleryAccess();
+            r.put("access", access);
+            r.put("phone", access.equals("none") ? new JSArray() : old.onPhone(LocalDate.now(), call.getInt("near", 3)));
+            r.put("google", old.kept());
+            r.put("size", old.size());
+            call.resolve(r);
+        });
+    }
+
+    @PluginMethod
+    public void oldPicture(PluginCall call) {
+        on(previews, call, () -> {
+            File f = old.picture(files, Uri.parse(call.getString("uri")), call.getInt("max", 1440));
+            call.resolve(new JSObject().put("path", f.getAbsolutePath()));
+        });
+    }
+
+    @PluginMethod
+    public void pickOldPhotos(PluginCall call) {
+        try {
+            startActivityForResult(call, OldPhotos.picker(), "oldPicked");
+        } catch (ActivityNotFoundException e) {
+            call.reject(Words.t("Phone ni tak ada pemilih gambar.", "This phone has no photo picker."));
+        }
+    }
+
+    @ActivityCallback
+    private void oldPicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        on(heavy, call, () -> {
+            JSArray uris = result.getResultCode() == Activity.RESULT_OK ? urisOf(result.getData()) : new JSArray();
+            int total = uris.length();
+            AtomicInteger done = new AtomicInteger(), added = new AtomicInteger(), same = new AtomicInteger(), undated = new AtomicInteger();
+            // Most of the time goes to waiting for the internet, so a few come at once.
+            ExecutorService some = Executors.newFixedThreadPool(4);
+            for (int i = 0; i < total; i++) {
+                Uri uri = Uri.parse(uris.getString(i));
+                some.execute(() -> {
+                    try {
+                        OldPhotos.Added a = old.add(uri);
+                        (a == OldPhotos.Added.NEW ? added : a == OldPhotos.Added.SAME ? same : undated).incrementAndGet();
+                    } catch (IOException | RuntimeException | OutOfMemoryError ignored) {
+                        // Counted below as one that could not be read.
+                    }
+                    progress("import", done.incrementAndGet(), total);
+                });
+            }
+            some.shutdown();
+            some.awaitTermination(1, TimeUnit.HOURS);
+            call.resolve(new JSObject().put("picked", total).put("added", added.get()).put("same", same.get()).put("undated", undated.get()));
+        });
+    }
+
+    @PluginMethod
+    public void dropOldPhotos(PluginCall call) {
+        on(heavy, call, () -> {
+            Set<String> gone = new HashSet<>();
+            for (Object id : call.getArray("ids").toList()) gone.add((String) id);
+            old.drop(gone);
+            call.resolve();
+        });
+    }
+
+    /** Puts the whole photo from Google Photos in the phone's gallery, or only the small copy when that is asked for. */
+    @PluginMethod
+    public void saveOldPhoto(PluginCall call) {
+        on(heavy, call, () -> {
+            String small = call.getString("file");
+            if (small != null) {
+                toGallery(MediaFiles.safe(new File(root, "throwback"), small));
+                call.resolve();
+                return;
+            }
+            Uri uri = Uri.parse(call.getString("uri"));
+            String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(getContext().getContentResolver().getType(uri));
+            File f = new File(getContext().getCacheDir(), "google-photos-" + System.currentTimeMillis() + "." + (ext == null ? "jpg" : ext));
+            try {
+                try (InputStream in = getContext().getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(f)) {
+                    if (in == null) throw new IOException(Words.t("Gambar tak dapat dibuka.", "The photo can't be opened."));
+                    copy(in, out);
+                }
+                toGallery(f);
+            } finally {
+                f.delete();
+            }
+            call.resolve();
+        });
     }
 
     // ---------- Camera ----------
@@ -864,6 +967,40 @@ public class JournalPlugin extends Plugin {
         return r;
     }
 
+    /** Looks a place up by its name, near `lat` and `lon` first and then anywhere. */
+    @SuppressWarnings("deprecation")
+    @PluginMethod
+    public void searchPlaces(PluginCall call) {
+        on(previews, call, () -> {
+            String term = call.getString("term", "").trim();
+            Double lat = call.getDouble("lat");
+            Double lon = call.getDouble("lon");
+            Geocoder g = new Geocoder(getContext(), new Locale("ms", "MY"));
+            List<Address> all = new ArrayList<>();
+            if (!term.isEmpty() && Geocoder.isPresent()) {
+                if (lat != null && lon != null) {
+                    List<Address> close = g.getFromLocationName(term, 5, Math.max(-90, lat - 0.5), Math.max(-180, lon - 0.5), Math.min(90, lat + 0.5), Math.min(180, lon + 0.5));
+                    if (close != null) all.addAll(close);
+                }
+                List<Address> any = g.getFromLocationName(term, 5);
+                if (any != null) all.addAll(any);
+            }
+            JSArray places = new JSArray();
+            for (Address a : all) {
+                if (!a.hasLatitude() || !a.hasLongitude()) continue;
+                JSObject p = new JSObject();
+                p.put("lat", a.getLatitude());
+                p.put("lon", a.getLongitude());
+                p.put("name", a.getFeatureName());
+                if (a.getMaxAddressLineIndex() >= 0) p.put("address", a.getAddressLine(0));
+                places.put(p);
+            }
+            JSObject r = new JSObject();
+            r.put("places", places);
+            call.resolve(r);
+        });
+    }
+
     // ---------- Songs ----------
 
     private boolean musicAllowed() {
@@ -918,7 +1055,7 @@ public class JournalPlugin extends Plugin {
     @PluginMethod
     public void readPage(PluginCall call) {
         on(previews, call, () -> {
-            WebPage p = WebPage.open(call.getString("url", ""), agent());
+            WebPage p = WebPage.open(call.getString("url", ""), agent(), null);
             try {
                 JSObject r = new JSObject();
                 r.put("url", p.url);
@@ -930,18 +1067,57 @@ public class JournalPlugin extends Plugin {
         });
     }
 
+    private PageLook looking;
+
+    /** The same through a hidden browser, for pages that readPage can't make sense of. One at a time. */
+    @PluginMethod
+    public void lookPage(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (looking != null) looking.finish();
+                looking = new PageLook(getActivity(), WebPage.secure(call.getString("url", "")), (r) -> {
+                    looking = null;
+                    if (r == null) call.reject(Words.t("Laman tak dapat dibuka.", "The page couldn't be opened."));
+                    else call.resolve(r);
+                });
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        });
+    }
+
+    private PagePick picking;
+
+    /** Opens a link inside the app, where the writer takes the picture they see. Closing it gives nothing. */
+    @PluginMethod
+    public void pickPage(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (picking != null) picking.finish(null);
+                picking = new PagePick(getActivity(), WebPage.secure(call.getString("url", "")), (r) -> {
+                    picking = null;
+                    call.resolve(r == null ? new JSObject() : r);
+                });
+            } catch (Exception e) {
+                call.reject(e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        });
+    }
+
     /** Keeps the picture of a saved link, so it still shows without internet. */
     @PluginMethod
     public void keepImage(PluginCall call) {
         on(previews, call, () -> {
-            WebPage p = WebPage.open(call.getString("url", ""), agent());
+            WebPage p = WebPage.open(call.getString("url", ""), agent(), call.getString("from", ""));
+            String id = call.getString("id", "");
+            File tmp = MediaFiles.safe(files.media, id + ".tmp");
             try {
-                String ext = p.imageExt();
-                if (ext == null) throw new IOException(Words.t("Bukan gambar.", "That's not a picture."));
-                File target = MediaFiles.safe(files.media, call.getString("id", "") + ext);
-                File tmp = new File(files.media, target.getName() + ".tmp");
+                File target;
                 try {
                     p.saveTo(tmp);
+                    String ext = WebPage.imageExt(tmp);
+                    if (ext == null) throw new IOException(Words.t("Bukan gambar.", "That's not a picture."));
+                    target = MediaFiles.safe(files.media, id + ext);
                     if (!tmp.renameTo(target)) throw new IOException(Words.t("Gambar tak dapat disimpan.", "The picture couldn't be saved."));
                 } finally {
                     tmp.delete();
@@ -1645,6 +1821,8 @@ public class JournalPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        if (looking != null) looking.finish();
+        if (picking != null) picking.finish(null);
         enough = true;
         // Keep what was recorded; the next start finds it through recoverCapture.
         File f = endVoice(true);

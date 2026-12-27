@@ -8,10 +8,10 @@ import { discs, type Disc } from '../lib/songs';
 import { play, silence, useSound } from '../lib/sound';
 import { begin } from '../lib/start';
 import { close, fail, heading, live, open, useApp } from '../lib/store';
-import { inkOn, useTint } from '../lib/tint';
+import { useTint } from '../lib/tint';
 import type { Entry, Song } from '../lib/types';
 import { Sheet, useLayer } from '../ui/kit';
-import { Art, artOf, PlayButton, urlOf } from '../ui/Song';
+import { artOf, PlayButton, Sleeve, urlOf } from '../ui/Song';
 import { NEEDLE, Turntable } from '../ui/Turntable';
 
 /** How far apart the covers stand, in pixels. */
@@ -19,25 +19,20 @@ const STEP = 118;
 const SPRING = { type: 'spring', stiffness: 260, damping: 32 } as const;
 const ease = [0.2, 0.8, 0.2, 1] as const;
 
-/** The narrow side of a record, as it shows on the shelf. */
-export function Spine({ disc: { song } }: { disc: Disc }) {
-  const color = useTint(artOf(song), song.title);
-  // Real records are not all as thick or as tall.
-  const odd = (song.title.length * 7 + (song.artist?.length ?? 3) * 5) % 9;
-  const roomy = song.artist && song.title.length * 7.5 + song.artist.length * 5.5 < 126;
-  return (
-    <span className="spine" style={{ '--c': color, color: inkOn(color), width: 31 + odd, height: `${100 - (odd % 4)}%` } as CSSProperties}>
-      <b>{song.title}</b>{roomy && <small>{song.artist}</small>}
-    </span>
-  );
-}
+/** How wide a cover on the shelf is, in pixels, and how much of that shows once it is turned. The styles know both. */
+const SLEEVE = 138, TURNED = 64;
+
+/** A record in its sleeve, standing at an angle as in a record shop. */
+export const Standing = ({ disc: { song }, how = '' }: { disc: Disc; how?: string }) => (
+  <span className={'standing ' + how}><i className="behind" /><span className="front"><Sleeve song={song} /></span></span>
+);
 
 function CoverAt({ disc, i, pos, onTap }: { disc: Disc; i: number; pos: MotionValue<number>; onTap: () => void }) {
   const near = (p: number) => Math.max(-1, Math.min(1, i - p));
   const x = useTransform(pos, (p) => (i - p) * STEP + near(p) * 30);
   const scale = useTransform(pos, (p) => 1 - Math.abs(near(p)) * 0.34);
   const rotateY = useTransform(pos, (p) => near(p) * -20);
-  return <motion.button className="covercard" style={{ x, scale, rotateY }} onClick={onTap} aria-label={t(`Main ${disc.song.title}`, `Play ${disc.song.title}`)}><Art url={artOf(disc.song)} /></motion.button>;
+  return <motion.button className="covercard" style={{ x, scale, rotateY }} onClick={onTap} aria-label={t(`Main ${disc.song.title}`, `Play ${disc.song.title}`)}><Sleeve song={disc.song} /></motion.button>;
 }
 
 /** Every song in the journal as a record. Tapping one takes it out and plays it, and leads back to its entries. */
@@ -50,7 +45,7 @@ export function SongShelf() {
   const pos = useMotionValue(0);
   const stage = useRef<HTMLDivElement>(null);
   const shelf = useRef<HTMLDivElement>(null);
-  const spines = useRef(new Map<string, HTMLElement>());
+  const slots = useRef(new Map<string, HTMLElement>());
   const timer = useRef(0);
   const held = useRef(0);
   const swiped = useRef(false);
@@ -78,10 +73,10 @@ export function SongShelf() {
   useEffect(() => () => { clearTimeout(timer.current); silence(); }, []);
 
   const reveal = (i: number, how: ScrollBehavior) => {
-    const el = list[i] && spines.current.get(list[i].key), box = shelf.current;
+    const el = list[i] && slots.current.get(list[i].key), box = shelf.current;
     if (!el || !box) return;
     const left = el.offsetLeft - box.scrollLeft;
-    if (left < 46 || left > box.clientWidth - 86) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + 18, behavior: how });
+    if (left < 46 || left > box.clientWidth - 120) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + TURNED / 2, behavior: how });
   };
   useEffect(() => { if (!picked) reveal(now, 'smooth'); }, [now]);
 
@@ -102,9 +97,9 @@ export function SongShelf() {
     clearTimeout(timer.current);
     silence();
     reveal(i, 'instant');
-    const a = spines.current.get(d.key)!.getBoundingClientRect(), b = stage.current!.getBoundingClientRect();
+    const a = slots.current.get(d.key)!.getBoundingClientRect(), b = stage.current!.getBoundingClientRect();
     // The cover stands left of the middle, to leave room for its record.
-    setPicked({ key: d.key, from: { x: a.left + a.width / 2 - (b.left + b.width / 2 - size * 0.16), y: a.top + a.height / 2 - (b.top + b.height / 2), scale: a.height / (size * 0.68) } });
+    setPicked({ key: d.key, from: { x: a.left + TURNED / 2 - (b.left + b.width / 2 - size * 0.16), y: a.top + a.height / 2 - (b.top + b.height / 2), scale: SLEEVE / (size * 0.68) } });
     goTo(i);
     const sound = urlOf(d.song);
     if (sound) timer.current = window.setTimeout(() => play(sound, d.song.start), NEEDLE);
@@ -171,16 +166,17 @@ export function SongShelf() {
           </div>
 
           <div className="records">
-            <div className="spines" ref={shelf}>
-              {list.map((d, i) => (
-                <motion.button
-                  key={d.key} ref={(el) => { if (el) spines.current.set(d.key, el); else spines.current.delete(d.key); }} className={'slotted' + (i === last && i > 1 && list.length < 8 ? ' lean' : '')} aria-label={d.song.title} onClick={() => (up?.key === d.key ? putBack() : pick(i))}
-                  initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.12 + Math.min(i, 14) * 0.03, type: 'spring', stiffness: 320, damping: 22 }}
-                ><span className={'lift' + (up?.key === d.key ? ' up' : !up && i === now ? ' near' : '')}><Spine disc={d} /></span></motion.button>
-              ))}
-              {list.length < 7 && <Plant />}
+            <div className="row3d" ref={shelf}>
+              {list.map((d, i) => {
+                const how = up?.key === d.key ? 'taken' : !up && i === now ? 'near' : '';
+                return (
+                  <motion.button
+                    key={d.key} ref={(el) => { if (el) slots.current.set(d.key, el); else slots.current.delete(d.key); }} className={'slotted ' + how} aria-label={d.song.title} onClick={() => (how === 'taken' ? putBack() : pick(i))}
+                    initial={{ x: 46, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.12 + Math.min(i, 8) * 0.045, duration: 0.5, ease }}
+                  ><Standing disc={d} how={how} /></motion.button>
+                );
+              })}
             </div>
-            <i className="plank" />
           </div>
         </>
       )}
@@ -192,15 +188,6 @@ export function SongShelf() {
     </div>
   );
 }
-
-/** Keeps a shelf with only a few records from looking bare. */
-const Plant = () => (
-  <svg className="plant" viewBox="0 0 80 120" aria-hidden="true">
-    <g fill="none" stroke="#4f8a5f" strokeWidth="3" strokeLinecap="round"><path d="M40 84C38 60 30 44 16 34" /><path d="M40 84c0-28 2-44 4-62" /><path d="M40 84c4-22 12-36 26-42" /></g>
-    <path d="M16 34C2 34-2 22 4 12c12 2 18 10 12 22Z" fill="#6fae7c" /><path d="M44 24C32 18 34 4 44 0c10 6 12 18 0 24Z" fill="#83bf8c" /><path d="M66 42c-4-12 2-22 14-24 4 12-2 22-14 24Z" fill="#5f9e70" /><path d="M31 56c-13 3-20-4-21-14 12-2 20 4 21 14Z" fill="#7cb886" /><path d="M45 58c0-12 8-18 19-16 0 11-8 17-19 16Z" fill="#74b080" />
-    <path d="M20 82h40l-5 38H25Z" fill="#f1e2c4" /><path d="M18 78h44v9H18Z" fill="#fbf0d8" /><path d="M48 87h11l-4.500 33H45Z" fill="#0000001c" />
-  </svg>
-);
 
 /** A song that was just chosen for an entry comes out of its cover, then makes way. */
 export function Unveil({ song, done }: { song: Song; done: () => void }) {

@@ -130,6 +130,14 @@ export async function runLaunch() {
       if (l.uris?.length) await addMany(l.uris, undefined, l.text);
       else await openWith([], undefined, l.text);
     } else if (where) {
+      const url = linkIn(l.text);
+      // A picture that came with a link is the link's own.
+      if (url && l.uris?.length === 1) {
+        const [pic] = await bringIn(l.uris);
+        const rest = l.text!.replace(url, ' ').replace(/\s+/g, ' ').trim();
+        const i = await keepLink(url, l.subject || (rest.length < 160 && rest) || undefined, undefined, pic?.kind === 'image' ? pic : undefined);
+        return showFolder(i.folderId);
+      }
       if (l.uris?.length) await keepPhotos(await bringIn(l.uris));
       else await keepNote(l.text!.trim());
       open({ name: 'vault' });

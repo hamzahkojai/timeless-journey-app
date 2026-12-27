@@ -1,6 +1,7 @@
 import { dayKey } from './dates';
 import { amount, t } from './lang';
 import { message, native, newId } from './native';
+import { exact } from './places';
 import { blankEntry, saveEntry, toast, useApp } from './store';
 import type { Media, Place } from './types';
 import { tidy } from './when';
@@ -29,9 +30,9 @@ export async function nameOf(m: { lat?: number; lon?: number }): Promise<Place |
   if (m.lat == null || m.lon == null) return undefined;
   const at = { lat: m.lat, lon: m.lon };
   try {
-    return { ...at, ...(await native.placeName(at)) };
+    return await exact({ ...at, ...(await native.placeName(at)) });
   } catch {
-    return at;
+    return exact(at);
   }
 }
 

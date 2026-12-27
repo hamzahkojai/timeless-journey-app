@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { DAYS, dayKey, longDate, MONTHS, monthKey, skyCss, weekday } from '../lib/dates';
 import { amount, t } from '../lib/lang';
 import { src } from '../lib/native';
-import { blankEntry, live, open, useApp } from '../lib/store';
+import { blankEntry, faceOf, live, open, useApp } from '../lib/store';
 import type { Entry } from '../lib/types';
 import { useWide } from '../lib/wide';
 import { Sheet } from '../ui/kit';
@@ -75,7 +75,7 @@ export function CalendarView() {
             {cells.map((k, i) => {
               if (!k) return <span key={'x' + i} />;
               const here = days.get(k);
-              const pic = here?.flatMap((e) => e.media).find((x) => x.thumb);
+              const pic = here && faceOf(here);
               return (
                 <button key={k} className={`day${here ? ' has' : ''}${k === today ? ' today' : ''}${k > today ? ' later' : ''}${k === day ? ' chosen' : ''}`} onClick={() => tap(k)} aria-label={`${+k.slice(8)} ${MONTHS[m - 1]}${here ? `, ${amount(here.length, 'entri', 'entry', 'entries')}` : ''}`}>
                   {here && (pic ? <img src={src.thumb(pic)} alt="" loading="lazy" decoding="async" /> : <span className="fill" style={{ position: 'absolute', background: skyCss(here[0].at) }} />)}

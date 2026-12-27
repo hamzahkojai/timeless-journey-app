@@ -17,7 +17,8 @@ import { ask, askText, Sheet, useShade } from '../ui/kit';
 import { Cover, Pic } from '../ui/pieces';
 import { Envelope, go as goLetter } from './Letters';
 import { FolderCard, inFolder } from './Vault';
-import { Spine } from './SongShelf';
+import { Standing } from './SongShelf';
+import { Throwbacks } from './Throwback';
 
 const DOTS = ['#f2c979', '#ef9d83', '#8fb8ea', '#9fd0a5', '#c3a7e8', '#e8c08e'];
 const soon = (n: { days: number; age: number }) => (n.days ? `${n.days === 1 ? t('Esok', 'Tomorrow') : t(`${n.days} hari lagi`, `In ${n.days} days`)} 🎂` : t(`Genap ${n.age} 🎂`, `${n.age} today 🎂`));
@@ -109,6 +110,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
         </div>
 
         <div className="aside">
+        <Throwbacks />
         <div className="question today">
           <button className="icon" style={{ position: 'absolute', right: 8, top: 8 }} aria-label={t('Soalan lain', 'Another question')} onClick={() => nextQuestion(true)}><RefreshCw size={18} /></button>
           <span className="small" style={{ color: '#8f4430', fontWeight: 600 }}>{t('Soalan hari ini', 'Today\'s question')}</span>
@@ -168,7 +170,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
                 <h2 className="grow">{t('Rak lagu', 'Record shelf')}</h2><span className="small soft">{amount(records.length, 'lagu', 'song')}</span><ChevronRight size={20} />
               </button>
               <button className="records mini" aria-label={t('Buka rak lagu', 'Open the record shelf')} onClick={() => open({ name: 'songs' })}>
-                <span className="spines">{records.slice(0, 14).map((d) => <Spine key={d.key} disc={d} />)}</span><i className="plank" />
+                <span className="row3d">{records.slice(0, 14).map((d) => <span key={d.key} className="slotted"><Standing disc={d} /></span>)}</span><i className="plank" />
               </button>
             </section>
           )}
@@ -201,7 +203,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
           </section>
           {past.length > 0 && (
             <section>
-              <h2 style={{ paddingBottom: 12 }}>{t('Pada hari ini dulu', 'On this day')}</h2>
+              <h2 style={{ paddingBottom: 12 }}>{t('Entri pada hari ini dulu', 'Entries from this day')}</h2>
               <div className="hscroll" style={{ margin: '0 -18px', padding: '0 18px' }}>
                 {past.map((e) => (
                   <button key={e.id} className="card" style={{ width: 210, flex: 'none', overflow: 'hidden' }} onClick={() => open({ name: 'entry', id: e.id, list: past.map((x) => x.id) })}>

@@ -5,6 +5,7 @@ import { amount, t } from './lang';
 import { ALL_PROMPTS, answered, unanswered } from './prompts';
 import { promptsFrom, timesOf } from './remind';
 import { message, native, newId, setBase } from './native';
+import type { Year } from './throwback';
 import type { Book, Cover, Draft, Entry, Folder, Item, Letter, Media, Settings } from './types';
 
 export type Tab = 'shelf' | 'calendar' | 'media' | 'map';
@@ -27,6 +28,8 @@ export type Screen =
   | { name: 'folder'; id: string }
   | { name: 'settings' }
   | { name: 'trash' }
+  | { name: 'throwback' }
+  | { name: 'then'; years: Year[]; year: number }
   | { name: 'story'; ids: string[]; title: string };
 
 interface Toast {
@@ -161,6 +164,7 @@ export const filesOf = (e: Entry): string[] => [
   ...e.media.map((m) => m.file),
   ...e.songs.flatMap((s) => (s.media ? [s.media.file] : [])),
   ...e.stickers.flatMap((s) => (s.media ? [s.media.file] : [])),
+  ...e.links.flatMap((l) => (l.media ? [l.media.file] : [])),
 ];
 const coverFiles = (c: Cover) => [...(c.photo ? [c.photo.file] : []), ...c.items.flatMap((i) => (i.media ? [i.media.file] : []))];
 
@@ -292,7 +296,15 @@ export const live = (entries: Record<string, Entry>, bookId?: string) =>
   Object.values(entries)
     .filter((e) => !e.deletedAt && (!bookId || e.bookId === bookId))
     .sort((a, b) => b.at - a.at);
-export const visuals = (e: Entry) => e.media.filter((m) => m.kind !== 'audio');
+/** The photos and videos the writer put in. */
+export const ownVisuals = (e: Entry) => e.media.filter((m) => m.kind !== 'audio');
+/** What an entry is shown with. One without photos of its own borrows the pictures of its links. */
+export const visuals = (e: Entry) => {
+  const own = ownVisuals(e);
+  return own.length ? own : e.links.flatMap((l) => (l.media ? [l.media] : []));
+};
+/** The small picture that stands for a few entries together. A photo of their own goes before one from a link. */
+export const faceOf = (list: Entry[]) => list.flatMap((e) => e.media).find((m) => m.thumb) ?? list.flatMap(visuals).find((m) => m.thumb);
 export const isEmpty = (e: Entry) => !e.text.trim() && !e.title?.trim() && !e.media.length && !e.songs.length && !e.links.length && !e.stickers.length && !e.first;
 /** The writer's own title, or else the question the entry answers. */
 export const titleOf = (e: Entry) => e.title?.trim() || e.prompt || (e.first && firstName(e.first));

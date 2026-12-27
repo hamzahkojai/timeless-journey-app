@@ -8,6 +8,7 @@ import { t } from '../lib/lang';
 import { native, src } from '../lib/native';
 import { play, seek, silence, toggle, useSound } from '../lib/sound';
 import { fail, useApp } from '../lib/store';
+import { inkOn, labelColor } from '../lib/tint';
 import type { Song, SongLook } from '../lib/types';
 import { useLayer } from './kit';
 
@@ -16,6 +17,13 @@ export const artOf = (s: Song) => s.art ?? (s.media?.thumb ? src.thumb(s.media) 
 export const urlOf = (s: Song) => (s.media ? src.file(s.media) : (s.preview ?? ''));
 
 export const Art = ({ url }: { url: string }) => (url ? <img src={url} alt="" draggable={false} /> : <span className="noart" />);
+/** The front of a song's sleeve. One without a cover gets a plain sleeve in its own colour, with its name on it. */
+export function Sleeve({ song }: { song: Song }) {
+  const art = artOf(song);
+  if (art) return <Art url={art} />;
+  const color = labelColor(song.title);
+  return <span className="plainsleeve" style={{ background: color, color: inkOn(color) }}><b>{song.title}</b>{song.artist && <small>{song.artist}</small>}</span>;
+}
 export const Arm = () => <svg className="arm" viewBox="0 0 40 70"><circle cx="30" cy="9" r="8" fill="#c9d2dc" /><circle cx="30" cy="9" r="4" fill="#5b6977" /><path d="M30 9v34L18 58" fill="none" stroke="#dfe6ed" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><path d="m21 53-8 9 5 4 7-9Z" fill="#f2c979" /></svg>;
 
 /** The song as an object. It is drawn in shares of its own width, so one drawing serves the card and the player. */

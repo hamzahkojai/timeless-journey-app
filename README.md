@@ -4,7 +4,7 @@ Jurnal harian untuk Android: gambar, video, suara, lagu, stiker, lokasi dan soal
 
 ## Download
 
-**[Download Timeless Journey 1.27 (APK, 18 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
+**[Download Timeless Journey 1.34 (APK, 20 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
 
 Untuk Android 10 ke atas. iPhone tak boleh.
 
@@ -41,6 +41,8 @@ Dah ada versi lama? Pasang je versi baru atas app tu, jurnal kau tak hilang. Lin
 - **Surat untuk masa depan**: surat dengan gambar dan suara yang terkunci sampai tarikhnya, dengan notifikasi pada hari tu.
 - **Kad untuk share** dari mana-mana entri: lima gaya, tiga saiz, terus kongsi atau simpan ke galeri.
 - **Pindahkan entri** ke buku lain, banyak sekali gus, dan boleh batalkan.
+- **Kad link bergambar** dalam Simpanan dan entri: gambar dan tajuk diambil dari laman tu sendiri (`src/lib/preview.ts`), dan bila laman hanya melayan pelayar, melalui pelayar tersembunyi (`PageLook.java`). Laman yang hanya terbuka untuk orang (contohnya Shopee) boleh dibuka dalam app, dan gambar yang nampak diambil dengan satu butang (`PagePick.java`). Gambar disimpan dalam telefon. Rupanya dalam `src/ui/LinkCard.tsx`. Entri tanpa gambar sendiri pakai gambar link sebagai gambar utama di semua tempat (`visuals` dalam `store.ts`).
+- **Throwback setiap hari** di skrin utama: gambar dan video dari tarikh yang sama pada tahun-tahun lepas, dimainkan macam story. Gambar dalam phone dicari sendiri. Dari Google Photos, gambar dipilih melalui pemilih gambar Android (Google tak benarkan app lain baca semua), dan app simpan salinan kecil dalam `files/journal/throwback/`, di luar backup (`src/lib/throwback.ts`, `OldPhotos.java`).
 - **Umur keluarga** di skrin utama, **kali pertama** (milestone), dan **widget** dengan gambar kenangan dan soalan hari ini.
 - **Kunci PIN dan cap jari, peringatan menulis (sekali sehari atau setiap beberapa jam), tema siang dan malam.** PIN menutup skrin app, tetapi tidak menyulitkan fail.
 - **English atau Bahasa Malaysia.** Dipilih masa app pertama kali dibuka, atau dalam Tetapan. Semua skrin, widget dan notifikasi ikut. Setiap ayat ditulis berpasangan: `t('Simpan', 'Save')` dari `src/lib/lang.ts`, dan `Words.t` dalam kod Android.
@@ -51,6 +53,7 @@ Dah ada versi lama? Pasang je versi baru atas app tu, jurnal kau tak hilang. Lin
 | --- | --- |
 | `src/` | Antara muka (React + TypeScript) |
 | `src/lib/when.ts` | Cara tarikh dan lokasi gambar ditentukan |
+| `src/lib/places.ts`, `tools/places/` | Nama tempat yang disimpan dalam app (Overture Maps), dan cara fail tu dibuat |
 | `src/lib/backup.ts`, `convert.ts` | Backup dan import dari app lain |
 | `src/lib/native-web.ts` | Pengganti kod Android supaya app boleh jalan dalam pelayar |
 | `android/app/src/main/java/` | Kod Android: storan, kamera, galeri, suara, lokasi, backup, peringatan |

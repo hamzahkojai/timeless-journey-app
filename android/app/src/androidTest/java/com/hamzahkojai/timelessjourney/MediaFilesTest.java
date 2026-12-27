@@ -70,7 +70,7 @@ public class MediaFilesTest {
         assertNotNull(BitmapFactory.decodeFile(f.getPath()));
         assertEquals(f, files.galleryThumb(made, dir));
         assertEquals(1, dir.list().length);
-        assertTrue(files.readSmall(made).getWidth() > 10);
+        assertTrue(files.readSmall(made, 320).getWidth() > 10);
     }
 
     @Test

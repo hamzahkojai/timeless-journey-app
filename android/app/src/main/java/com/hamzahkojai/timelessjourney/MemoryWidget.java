@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** An old photo and today's question on the home screen. */
@@ -149,6 +150,17 @@ public class MemoryWidget extends AppWidgetProvider {
         return from.isEmpty() ? null : from.get(dice.nextInt(from.size()));
     }
 
+    /** The entry's own photos, or else the pictures of its links, as in the app. */
+    private static JSONArray shown(JSONObject e) throws JSONException {
+        JSONArray own = e.optJSONArray("media"), links = e.optJSONArray("links"), out = new JSONArray();
+        for (int i = 0; own != null && i < own.length(); i++) if (!"audio".equals(own.getJSONObject(i).optString("kind"))) return own;
+        for (int i = 0; links != null && i < links.length(); i++) {
+            JSONObject m = links.getJSONObject(i).optJSONObject("media");
+            if (m != null) out.put(m);
+        }
+        return out;
+    }
+
     static List<Memory> memories(File root) {
         List<Memory> out = new ArrayList<>();
         File[] docs = new File(root, "data/entries").listFiles((d, n) -> n.endsWith(".json"));
@@ -157,8 +169,8 @@ public class MemoryWidget extends AppWidgetProvider {
             try {
                 JSONObject e = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
                 if (e.optLong("deletedAt") > 0) continue;
-                JSONArray media = e.optJSONArray("media");
-                for (int i = 0; media != null && i < media.length(); i++) {
+                JSONArray media = shown(e);
+                for (int i = 0; i < media.length(); i++) {
                     JSONObject x = media.getJSONObject(i);
                     String thumb = x.optString("thumb");
                     if (thumb.isEmpty() || "audio".equals(x.optString("kind"))) continue;

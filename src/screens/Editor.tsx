@@ -7,10 +7,11 @@ import { clock, dayKey, inputValue, longDate, weekday } from '../lib/dates';
 import { firstName } from '../lib/firsts';
 import { t } from '../lib/lang';
 import { native, newId } from '../lib/native';
+import { exact } from '../lib/places';
 import { MOODS } from '../lib/prompts';
 import { outside, pickFromGallery, shoot, type Way } from '../lib/start';
 import { join } from '../lib/talk';
-import { close, dropFiles, fail, filesOf, isEmpty, replace, saveDraft, saveEntry, saveSettings, toast, useApp, visuals } from '../lib/store';
+import { close, dropFiles, fail, filesOf, isEmpty, ownVisuals, replace, saveDraft, saveEntry, saveSettings, toast, useApp, visuals } from '../lib/store';
 import type { Entry, Media, Song, SongLook } from '../lib/types';
 import { ask, Sheet, useLayer } from '../ui/kit';
 import { Hero, Pic, ShapeBar, VoiceCard } from '../ui/pieces';
@@ -18,6 +19,7 @@ import { LookBar, SongCard, StartBar } from '../ui/Song';
 import { Stage } from '../ui/Stage';
 import { Viewer } from '../ui/Viewer';
 import { FirstSheet } from './Firsts';
+import { PlaceSheet } from './PlaceSheet';
 import { SongPicker } from './SongPicker';
 import { Unveil } from './SongShelf';
 import { StickerPicker, type NewSticker } from './StickerPicker';
@@ -72,7 +74,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
   }, []);
   useEffect(() => {
     if (isNew && !e.place && useApp.getState().settings.autoPlace && dayKey(e.at) === dayKey(Date.now())) {
-      native.locate({ quiet: true }).then((p) => p.lat != null && !now.current.place && set({ place: p })).catch(() => {});
+      native.locate({ quiet: true }).then(async (p) => { const place = p.lat != null ? await exact(p) : undefined; if (place && !now.current.place) set({ place }); }).catch(() => {});
     }
   }, []);
 
@@ -136,11 +138,13 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
   };
   const act = (w: Way) => (w === 'gallery' ? fromGallery() : w === 'image' || w === 'video' ? camera(w) : undefined);
   const locate = async () => {
-    setPanel(undefined);
     setLocating(true);
+    const before = now.current.place;
     const p = await outside(() => native.locate({}));
+    const place = p?.lat != null ? await exact(p) : undefined;
     setLocating(false);
-    if (p?.lat != null) set({ place: p });
+    // A name written or picked while the phone was still looking is the one to keep.
+    if (place && now.current.place === before) set({ place });
   };
   const stick = (all: NewSticker[]) => {
     // Each lands in the next free-looking spot, not on top of the last one.
@@ -153,6 +157,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
     scroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const pics = visuals(e);
+  const own = ownVisuals(e);
   const play = (m: Media) => void outside(() => native.playVideo({ file: m.file }));
   const show = (m: Media) => setZoom(pics.indexOf(m));
   // Speech goes in where the cursor was, and what was there before can be put back.
@@ -177,7 +182,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
     ...(canTalk ? [[t('Cakap', 'Talk'), AudioLines, talk] as [string, typeof Camera, () => void]] : []),
     [t('Galeri', 'Gallery'), Images, () => act('gallery')], [t('Kamera', 'Camera'), Camera, () => act('image')], ['Video', Video, () => act('video')], [t('Suara', 'Voice'), Mic, () => setPanel('voice')],
     [t('Lagu', 'Song'), Music, () => setPanel('song')], [t('Stiker', 'Sticker'), Sticker, () => setPanel('sticker')], ['Link', Link2, () => setPanel('link')],
-    [t('Lokasi', 'Location'), MapPin, () => (e.place ? setPanel('place') : locate())], [t('Mood', 'Mood'), Smile, () => setPanel('mood')], ['Tag', Hash, () => setPanel('tag')], [t('Pertama', 'First'), Award, () => setPanel('first')],
+    [t('Lokasi', 'Location'), MapPin, () => { setPanel('place'); if (!e.place) void locate(); }], [t('Mood', 'Mood'), Smile, () => setPanel('mood')], ['Tag', Hash, () => setPanel('tag')], [t('Pertama', 'First'), Award, () => setPanel('first')],
   ];
 
   return (
@@ -199,9 +204,9 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
           </div>
         )}
         <ShapeBar p={e.stickers.find((x) => x.id === chosen)} set={(shape) => setE((x) => ({ ...x, stickers: x.stickers.map((y) => (y.id === chosen ? { ...y, shape } : y)) }))} />
-        {pics.length > 0 && (
+        {own.length > 0 && (
           <div className="strip">
-            {pics.map((m, i) => (
+            {own.map((m, i) => (
               <div key={m.id} className={i === 0 ? 'first' : ''}>
                 <Pic m={m} onClick={() => i === 0 ? show(m) : setE((x) => ({ ...x, media: [m, ...x.media.filter((y) => y.id !== m.id)] }))} />
                 <button className="zap" aria-label={t('Buang', 'Remove')} onClick={() => setE((x) => ({ ...x, media: x.media.filter((y) => y.id !== m.id) }))}><X size={14} /></button>
@@ -219,7 +224,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
                 onChange={(x) => { const t = new Date(x.target.value).getTime(); if (t) { dated.current = true; set({ at: t }); } }}
               />
             </label>
-            {(e.place || locating) && <button className="pill" onClick={() => setPanel('place')} disabled={locating}><MapPin size={16} color="var(--clay)" /><span>{locating ? t('Mencari lokasi…', 'Finding location…') : e.place!.name || `${e.place!.lat?.toFixed(3)}, ${e.place!.lon?.toFixed(3)}`}</span></button>}
+            {(e.place || locating) && <button className="pill" onClick={() => setPanel('place')}><MapPin size={16} color="var(--clay)" /><span>{locating ? t('Mencari lokasi…', 'Finding location…') : e.place!.name || `${e.place!.lat?.toFixed(3)}, ${e.place!.lon?.toFixed(3)}`}</span></button>}
             {e.first && <button className="pill" onClick={() => setPanel('first')}>{e.first.face} {firstName(e.first)}</button>}
             {e.mood != null && <button className="pill" onClick={() => setPanel('mood')}>{MOODS[e.mood].face} {MOODS[e.mood].name}</button>}
             {e.tags.map((t) => <button key={t} className="pill" onClick={() => setPanel('tag')}>#{t}</button>)}
@@ -262,20 +267,8 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
         {Object.values(books).map((b) => <button key={b.id} className="option" onClick={() => { set({ bookId: b.id }); setPanel(undefined); }}><span style={{ width: 22, height: 30, borderRadius: 3, background: b.cover.color }} /><span className="grow">{b.name}</span>{b.id === e.bookId && <strong style={{ color: 'var(--gold)' }}>{t('Dipilih', 'Selected')}</strong>}</button>)}
       </Sheet>
       <FirstSheet open={panel === 'first'} close={() => setPanel(undefined)} first={e.first} set={(first) => set({ first })} />
-      <PlaceSheet open={panel === 'place'} close={() => setPanel(undefined)} e={e} set={set} locate={locate} />
+      <PlaceSheet open={panel === 'place'} close={() => setPanel(undefined)} e={e} set={set} locate={locate} locating={locating} />
     </div>
-  );
-}
-
-function PlaceSheet({ open, close, e, set, locate }: { open: boolean; close: () => void; e: Entry; set: (p: Partial<Entry>) => void; locate: () => void }) {
-  return (
-    <Sheet open={open} close={close} title={t('Lokasi', 'Location')}>
-      <div style={{ display: 'grid', gap: 12 }}>
-        <input className="field" value={e.place?.name ?? ''} placeholder={t('Nama tempat', 'Place name')} aria-label={t('Nama tempat', 'Place name')} onChange={(x) => set({ place: { ...e.place, name: x.target.value, address: undefined } })} />
-        <button className="btn wide" onClick={locate}><MapPin size={18} /> {t('Guna lokasi sekarang', 'Use my current location')}</button>
-        <button className="btn wide" style={{ background: 'none', color: 'var(--danger)' }} onClick={() => { set({ place: undefined }); close(); }}>{t('Buang lokasi', 'Remove location')}</button>
-      </div>
-    </Sheet>
   );
 }
 

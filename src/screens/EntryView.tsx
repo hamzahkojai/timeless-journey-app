@@ -1,6 +1,6 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, FolderInput, GalleryVerticalEnd, Heart, Link2, MapPin, MoreVertical, Pencil, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, FolderInput, GalleryVerticalEnd, Heart, MapPin, MoreVertical, Pencil, Share2, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { memo, useMemo, useRef, useState, type UIEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type UIEvent } from 'react';
 import { clock, longDate, MONTHS, weekday } from '../lib/dates';
 import { firstName } from '../lib/firsts';
 import { amount, t } from '../lib/lang';
@@ -8,11 +8,13 @@ import { native } from '../lib/native';
 import { MOODS } from '../lib/prompts';
 import { silence } from '../lib/sound';
 import { outside } from '../lib/start';
-import { close, fail, live, moveEntries, open, saveEntry, saveSettings, titleOf, toast, trashEntry, useApp, visuals, whileBusy } from '../lib/store';
+import { close, fail, live, moveEntries, open, ownVisuals, saveEntry, saveSettings, titleOf, toast, trashEntry, useApp, visuals, whileBusy } from '../lib/store';
 import type { Entry, Media } from '../lib/types';
+import { dressEntry } from '../lib/vault';
 import { useWide } from '../lib/wide';
 import { Sheet, useShade } from '../ui/kit';
 import { PageTurn, type Turner } from '../ui/PageTurn';
+import { LinkCard } from '../ui/LinkCard';
 import { Hero, Pic, VoiceCard } from '../ui/pieces';
 import { SongCard } from '../ui/Song';
 import { Viewer } from '../ui/Viewer';
@@ -21,6 +23,7 @@ import { MoveSheet } from './MoveSheet';
 /** One entry from top to bottom, as a page that can be turned. */
 const EntryPage = memo(({ e, onScroll, show }: { e: Entry; onScroll?: (ev: UIEvent<HTMLElement>) => void; show: (at: number) => void }) => {
   const pics = visuals(e);
+  const own = ownVisuals(e).length > 0;
   const voices = e.media.filter((m) => m.kind === 'audio');
   const d = new Date(e.at);
   const look = (m: Media) => show(pics.indexOf(m));
@@ -49,19 +52,14 @@ const EntryPage = memo(({ e, onScroll, show }: { e: Entry; onScroll?: (ev: UIEve
         {e.title?.trim() && e.prompt && <p className="asked">{e.prompt}</p>}
         {e.text && <p className="prose">{e.text}</p>}
         {e.songs.map((s, i) => <SongCard key={i} song={s} setLook={(look) => { void saveSettings({ songLook: look }).catch(fail); saveEntry({ ...e, songs: e.songs.map((x, k) => (k === i ? { ...x, look } : x)) }).catch(fail); }} />)}
-        {pics.length > 1 && (
+        {pics.length > 1 && own && (
           <section>
             <h2 className="gallery-title">{media}</h2>
             <div className="tiles">{pics.map((m) => <Pic key={m.id} m={m} onClick={() => look(m)} />)}</div>
           </section>
         )}
         {voices.map((m) => <VoiceCard key={m.id} m={m} />)}
-        {e.links.map((l) => (
-          <button key={l.url} className="song" onClick={() => native.openLink({ url: l.url }).catch(fail)}>
-            <span className="icon" style={{ background: 'var(--raise)' }}><Link2 size={19} /></span>
-            <span className="grow"><strong className="cut" style={{ display: 'block' }}>{new URL(l.url).hostname.replace(/^www\./, '')}</strong><span className="small soft cut" style={{ display: 'block' }}>{l.url}</span></span>
-          </button>
-        ))}
+        {e.links.map((l) => <LinkCard key={l.url} url={l.url} title={l.title} media={l.media} big slim={!own && !!l.media} onClick={() => native.openLink({ url: l.url }).catch(fail)} />)}
         {e.tags.length > 0 && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{e.tags.map((t) => <span key={t} className="chip small">#{t}</span>)}</div>}
       </div>
     </div>
@@ -96,6 +94,8 @@ export function EntryView({ id: first, list }: { id: string; list: string[] }) {
     onScroll({ currentTarget: document.querySelector<HTMLElement>(`.page[data-entry="${next}"]`)! });
     setId(next);
   };
+  const plain = e.links.filter((l) => !l.media).length;
+  useEffect(() => { if (plain && !e.deletedAt) void dressEntry(id).catch(() => {}); }, [id, plain]);
   const pics = visuals(e);
   const play = (m: Media) => void outside(() => native.playVideo({ file: m.file }));
 

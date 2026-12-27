@@ -90,23 +90,60 @@ const unescape = (t: string) => {
     return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : (e[name?.toLowerCase()] ?? all);
   });
 };
-/** Title and picture, as a page names them for sharing. */
-export function readHead(html: string, base: string): { title?: string; image?: string } {
+const say = (t = '') => t.replace(/\s+/g, ' ').trim().slice(0, 200) || undefined;
+
+/** The pictures in a page's own description of itself (JSON-LD), wherever they are in it. */
+function pictures(x: any, deep = 0): string[] {
+  if (!x || typeof x !== 'object' || deep > 5) return [];
+  if (Array.isArray(x)) return x.slice(0, 20).flatMap((y) => pictures(y, deep + 1));
+  const own = [x.image].flat().slice(0, 3).map((i: any) => (typeof i === 'string' ? i : i?.url ?? i?.contentUrl)).filter((i: any) => typeof i === 'string');
+  return [...own, ...pictures(x['@graph'], deep + 1), ...pictures(x.mainEntity, deep + 1)];
+}
+
+/** Title and pictures, as a page names them for sharing. The best picture comes first. */
+export function readHead(html: string, base: string): { title?: string; images: string[] } {
   const found: Record<string, string> = {};
-  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
-    const at = (n: string) => tag.match(new RegExp(`\\b${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i'))?.slice(1).find((x) => x !== undefined);
-    const key = (at('property') ?? at('name'))?.toLowerCase();
-    const value = at('content');
+  const at = (tag: string, n: string) => tag.match(new RegExp(`\\b${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'i'))?.slice(1).find((x) => x !== undefined);
+  for (const tag of html.match(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? []) {
+    const key = (at(tag, 'property') ?? at(tag, 'name') ?? at(tag, 'itemprop'))?.toLowerCase();
+    const value = at(tag, 'content');
     if (key && value && !found[key]) found[key] = unescape(value).trim();
   }
-  const title = found['og:title'] || found['twitter:title'] || unescape(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '').trim();
-  const pic = found['og:image:secure_url'] || found['og:image'] || found['twitter:image'];
-  let image: string | undefined;
-  try {
-    if (pic) image = new URL(pic, base).href.replace(/^http:/, 'https:');
-  } catch { /* An address that can't be read is no picture. */ }
-  return { title: title.replace(/\s+/g, ' ').slice(0, 200) || undefined, image };
+  const title = found['og:title'] || found['twitter:title'] || unescape(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? '');
+  const pics = ['og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image', 'twitter:image:src', 'image', 'thumbnailurl'].map((k) => found[k]);
+  for (const [, body] of html.matchAll(/<script\b[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      pics.push(...pictures(JSON.parse(body)));
+    } catch { /* Half a page, or a site's mistake. */ }
+  }
+  for (const tag of html.match(/<link\b[^>]*image_src[^>]*>/gi) ?? []) pics.push(unescape(at(tag, 'href') ?? ''));
+  const images = pics.filter(Boolean).flatMap((p) => {
+    try {
+      const u = new URL(p, base);
+      return /^https?:$/.test(u.protocol) ? [u.href.replace(/^http:/, 'https:')] : [];
+    } catch {
+      return [];
+    }
+  });
+  return { title: say(title), images: [...new Set(images)] };
 }
+
+const isShopee = (host: string) => /(^|\.)shopee\./.test(host);
+/** A site's own logo stands for no page. Shopee's products have their pictures at one address, everything else there is dressing. */
+export const isDull = (image: string, page: string) => /(^|[^a-z])logo([^a-z]|$)|favicon|placeholder|default[-_.]?(share|og|image|thumb)/i.test(image) || (isShopee(hostOf(page)) && !/susercontent\.com/i.test(image));
+/** Links shared from the Shopee app lead to a page that only asks to open the app. The product itself is next door. */
+export const direct = (url: string) => {
+  const ids = isShopee(hostOf(url)) && url.match(/^(https:\/\/[^/]+)\/(?!product\/)[\w-]+\/(\d+)\/(\d+)(?:[?#]|$)/);
+  return ids ? `${ids[1]}/product/${ids[2]}/${ids[3]}` : url;
+};
+/** What an app wrote around the name of the thing it shared is not its title. */
+export const trimTitle = (title?: string) => {
+  const m = title?.trim().match(/^check out (.+?) for (RM ?[\d.,]*\d)\.? *get it on shopee now!?[ .]*$/i);
+  return m ? `${m[1]}, ${m[2]}` : title;
+};
+
+/** A sign-in page or a guard at the door says nothing about the link itself. */
+export const isDoor = (title = '', url = '') => /\/(login|signin|sign-in|verify|captcha|challenge)(\/|\?|$)/i.test(url) || /^(log ?in|sign ?in|instagram|facebook|tiktok.*|just a moment.*|attention required.*|access denied.*|(error )?40[34]\b.*|robot check|shopee (malaysia|singapore|indonesia).*|.*\blog ?in\b.*shopee.*)$/i.test(title.trim());
 
 const OEMBED: [RegExp, string][] = [
   [/(^|\.)(youtube\.com|youtu\.be)$/, 'https://www.youtube.com/oembed?format=json&url='],

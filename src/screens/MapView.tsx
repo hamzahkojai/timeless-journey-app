@@ -3,7 +3,7 @@ import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../lib/lang';
 import { src } from '../lib/native';
-import { live, open, useApp } from '../lib/store';
+import { faceOf, live, open, useApp } from '../lib/store';
 import type { Entry } from '../lib/types';
 import { Sheet } from '../ui/kit';
 import { EntryCard } from '../ui/pieces';
@@ -30,7 +30,7 @@ export function MapView() {
         near.set(k, [...(near.get(k) ?? []), e]);
       }
       for (const group of near.values()) {
-        const pic = group.flatMap((e) => e.media).find((m) => m.thumb);
+        const pic = faceOf(group);
         const el = document.createElement('div');
         el.style.cssText = 'width:100%;height:100%';
         if (pic) el.append(Object.assign(new Image(), { src: src.thumb(pic), alt: '' }));
