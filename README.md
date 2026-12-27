@@ -4,7 +4,7 @@ Jurnal harian untuk Android: gambar, video, suara, lagu, stiker, lokasi dan soal
 
 ## Download
 
-**[Download Timeless Journey 1.37 (APK, 22 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
+**[Download Timeless Journey 1.38 (APK, 22 MB)](https://github.com/hamzahkojai/timeless-journey-app/raw/main/download/timeless-journey.apk)**
 
 Untuk Android 10 ke atas. iPhone tak boleh.
 

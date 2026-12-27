@@ -8,17 +8,18 @@ import { PACKS, packUrl } from '../lib/stickers';
 import { fail, useApp } from '../lib/store';
 import type { Media, Placed } from '../lib/types';
 import { Sheet } from '../ui/kit';
+import { GifSearch } from './GifSearch';
 
 export type NewSticker = Omit<Placed, 'id' | 'x' | 'y' | 's' | 'r'>;
 const EMOJI = [...'😀😂🥹😍🥰😎🤩😴😭😡🤗🫶👍👏🙏💪👶👧👦👨👩👵👴🐱🐶🐰🐻🦋🐟🐥🌸🌹🌻🌴🍀🌈🌙⭐🔥✨🎉🎂🎁🎈🍔🍕🍜🍚🍦🍉🥭☕🧋🚗🛵✈⛵🏠🏝⛰🕌🎮⚽🏸🎧🎤📚💼💡💰❤🧡💛💚💙💜🤍'];
 const INKS = ['#ffffff', '#f2c979', '#ff9d7e', '#8fc1ff', '#1a2c40'];
 const SAID = WORDS.map((w) => `kata-${w}`);
 const DRAWN = Object.keys(ART).filter((k) => !k.startsWith('kata-'));
-const TABS: [string, string][] = [['photo', t('Gambar sendiri', 'My photos')], ...PACKS.map((p): [string, string] => [p.id, p.name]), ['drawn', t('Pita & ikon', 'Tape & icons')], ['words', t('Kata', 'Words')], ['text', t('Tulis sendiri', 'Write your own')], ['emoji', 'Emoji']];
+const TABS: [string, string][] = [['find', t('Cari GIF', 'Find GIFs')], ['photo', t('Gambar sendiri', 'My photos')], ...PACKS.map((p): [string, string] => [p.id, p.name]), ['drawn', t('Pita & ikon', 'Tape & icons')], ['words', t('Kata', 'Words')], ['text', t('Tulis sendiri', 'Write your own')], ['emoji', 'Emoji']];
 
 export function StickerPicker({ open, close, done }: { open: boolean; close: () => void; done: (p: NewSticker[]) => void }) {
   const mine = useApp((s) => s.settings.myStickers);
-  const [tab, setTab] = useState(PACKS[0].id);
+  const [tab, setTab] = useState('find');
   const [words, setWords] = useState('');
   const [ink, setInk] = useState(INKS[0]);
   const stick = (m: Media): NewSticker => ({ type: 'photo', ref: m.id, media: m, shape: /\.(gif|png|webp)$/i.test(m.file) ? 'cut' : 'print' });
@@ -36,6 +37,7 @@ export function StickerPicker({ open, close, done }: { open: boolean; close: () 
       </div>
       <div key={tab} style={{ height: '52vh', containerType: 'inline-size' }}>
         {pack && <div className="stickers" style={{ '--cols': pack.id.match(/^(met|cut)/) ? 4 : 5 } as React.CSSProperties}>{pack.refs.map((ref) => <button key={ref} aria-label={t('Stiker', 'Stickers')} onClick={() => done([{ type: 'pack', ref }])}><img src={packUrl(ref)} alt="" loading="lazy" decoding="async" /></button>)}</div>}
+        {tab === 'find' && <GifSearch done={done} />}
         {tab === 'drawn' && art(DRAWN, 4)}
         {tab === 'words' && art(SAID, 3)}
         {tab === 'emoji' && <div className="stickers" style={{ '--cols': 6 } as React.CSSProperties}>{EMOJI.map((x) => <button key={x} style={{ fontSize: 34, textAlign: 'center', lineHeight: 1.3 }} onClick={() => done([{ type: 'emoji', ref: x }])}>{x}</button>)}</div>}

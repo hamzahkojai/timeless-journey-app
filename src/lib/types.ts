@@ -60,12 +60,22 @@ export interface Placed {
   type: 'art' | 'emoji' | 'photo' | 'text' | 'pack';
   ref: string;
   media?: Media;
+  /** A picture that stays on its website, and is shown from there. */
+  web?: WebGif;
   shape?: PhotoShape;
   color?: string;
   x: number;
   y: number;
   s: number;
   r: number;
+}
+
+export interface WebGif {
+  url: string;
+  w: number;
+  h: number;
+  /** A rectangle, not something cut out. */
+  flat?: boolean;
 }
 
 export type PhotoShape = 'print' | 'circle' | 'heart' | 'stamp' | 'cut';
@@ -140,6 +150,8 @@ export interface Settings {
   pin?: { salt: string; hash: string; finger: boolean };
   myPrompts: string[];
   myStickers: Media[];
+  /** The writer's own key for the GIF search, when the app came without one. */
+  gifKey?: string;
   songLook?: SongLook;
   /** Which question is up, and the day it came up. */
   asked?: { turn: number; day: string };

@@ -1,6 +1,8 @@
 /** The movement of a ring binder. Leaf 0 is glued to the front cover, and leaf `n` is the right page of entry n - 1 with the left page of entry n on its back. */
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+/** How far the eye is from the book, and how much the book leans back at rest. */
+export const CAMERA = 4.6, TILT = 0.1;
 const soft = (x: number) => x * x * (3 - 2 * x);
 
 /** How far leaf `j` is over, from 0 (right) to 1 (left), with the book open at `now`. `fan` is how many leaves are in the air at once. */
@@ -38,6 +40,12 @@ export function pageWidth(w: number, h: number, tall: number) {
 export function closedBox(w: number, h: number) {
   const tall = shape(w, h), px = pageWidth(w, h, tall).closed, high = (tall + 0.072) * px;
   return { x: w / 2 - px * 0.5, y: (h - high) / 2, w: px * 1.056, h: high };
+}
+
+/** Where a point of the left page lies on a canvas, with the book open and at rest. The page is 1000 wide and `tall` thousand high. `k` is the size of one point there. */
+export function onLeft(w: number, h: number, tall: number, x: number, y: number) {
+  const px = pageWidth(w, h, tall).open, up = tall / 2 - y / 1000, far = CAMERA / (CAMERA + up * Math.sin(TILT));
+  return { x: w / 2 + ((px * (x - 1000)) / 1000) * far, y: h / 2 - px * up * Math.cos(TILT) * far, k: (px / 1000) * far };
 }
 
 /** The page to stop at when the finger lets go. A quick flick always turns one, and a hard one a few. */

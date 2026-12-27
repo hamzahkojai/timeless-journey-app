@@ -287,6 +287,22 @@ h3 { font-size: 1rem; }
 .photo.cut img { aspect-ratio: auto; }
 
 .packed { width: 100%; }
+.nogif { width: 100%; max-height: 40cqw; display: grid; place-items: center; border-radius: 2cqw; border: 0.6cqw dashed #ffffffb0; background: #0000004d; color: #fff; font: 700 5cqw var(--display); }
+.gifs { display: flex; flex-wrap: wrap; gap: 8px; }
+.gifs > * { flex: var(--a) 1 calc(var(--a) * 92px); max-width: calc(var(--a) * 170px); aspect-ratio: var(--a); border-radius: 12px; }
+.gifs button { transition: transform 0.2s var(--ease); }
+.gifs button:active { transform: scale(1.06); }
+.gifs img { width: 100%; height: 100%; object-fit: contain; }
+.gifs img.flat { object-fit: cover; border-radius: 12px; background: var(--card); }
+.gifs.waiting i { background: var(--card); animation: gifwait 1.4s ease-in-out infinite alternate; }
+@keyframes gifwait { to { opacity: 0.4; } }
+.emos { gap: 10px; }
+.emos button { flex: none; width: 56px; height: 56px; font-size: 45px; line-height: 56px; text-align: center; transition: transform 0.2s var(--ease); }
+.emos button:active { transform: scale(1.18); }
+.emos .busy { animation: gifwait 0.5s ease-in-out infinite alternate; }
+.emos img { width: 100%; height: 100%; object-fit: contain; }
+.alive { position: absolute; pointer-events: none; container-type: size; }
+.alive .layer { overflow: visible; }
 .stickers { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 12px; padding-bottom: 20px; }
 .stickers img { width: 100%; aspect-ratio: 1; object-fit: contain; }
 .stickers button { transition: transform 0.2s var(--ease); }

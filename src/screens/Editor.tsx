@@ -80,6 +80,8 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
 
   useEffect(() => { if (start === 'gallery') void fromGallery().catch(fail); }, []);
 
+  /** Files of stickers that were put on. The ones that were taken off again go at the end. */
+  const brought = useRef<string[]>([]);
   const leave = async () => {
     if (!isEmpty(e) && (changed || isNew)) {
       const how = await ask({ title: t('Simpan dulu?', 'Save first?'), text: t('Entri ni belum disimpan.', 'This entry isn\'t saved yet.'), options: [{ id: 'save', label: t('Simpan', 'Save'), strong: true }, { id: 'drop', label: isNew ? t('Buang entri', 'Discard entry') : t('Buang perubahan', 'Discard changes') }] });
@@ -89,7 +91,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
     await saveDraft(undefined).catch(() => {});
     close();
     const kept = new Set(filesOf(entry));
-    void dropFiles(filesOf(now.current).filter((f) => isNew || !kept.has(f))).catch(() => {});
+    void dropFiles([...brought.current, ...filesOf(now.current).filter((f) => isNew || !kept.has(f))]).catch(() => {});
   };
   useLayer(() => void leave());
 
@@ -99,6 +101,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
     try {
       await saveEntry(e);
       await saveDraft(undefined);
+      void dropFiles(brought.current).catch(() => {});
       if (isNew) {
         replace({ name: 'entry', id: e.id, list: [e.id] });
         toast(t(`Disimpan pada ${longDate(e.at)}, ${clock(e.at)}`, `Saved on ${longDate(e.at)}, ${clock(e.at)}`));
@@ -147,6 +150,7 @@ export function Editor({ entry, isNew, start }: { entry: Entry; isNew: boolean; 
     if (place && now.current.place === before) set({ place });
   };
   const stick = (all: NewSticker[]) => {
+    brought.current.push(...all.flatMap((p) => (p.media ? [p.media.file] : [])));
     // Each lands in the next free-looking spot, not on top of the last one.
     const spots = [[0.5, 0.45], [0.25, 0.25], [0.75, 0.3], [0.28, 0.7], [0.74, 0.72], [0.5, 0.18], [0.5, 0.82]];
     const added = all.map((p, i) => ({ ...p, id: newId(), x: spots[(e.stickers.length + i) % 7][0], y: spots[(e.stickers.length + i) % 7][1], s: p.type === 'photo' ? 1.5 : 1, r: Math.random() * 16 - 8 }));

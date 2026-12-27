@@ -296,8 +296,10 @@ export function drawCard(canvas: HTMLCanvasElement, d: Card) {
 /** A canvas doesn't wait for fonts by itself. */
 export const cardFonts = () => Promise.all([`800 60px ${DISPLAY}`, `500 60px ${SERIF}`, `500 60px ${HAND}`].map((f) => document.fonts.load(f))).catch(() => []);
 
-export async function loadPhoto(url: string): Promise<HTMLImageElement | undefined> {
+export async function loadPhoto(url: string, elsewhere = false): Promise<HTMLImageElement | undefined> {
   const img = new Image();
+  // Without the other site's consent, a canvas with its picture could not be read any more.
+  if (elsewhere) img.crossOrigin = 'anonymous';
   img.src = url;
   return img.decode().then(() => img, () => undefined);
 }

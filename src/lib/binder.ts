@@ -1,4 +1,4 @@
-import { pageWidth, reach, turned } from './bend';
+import { CAMERA, pageWidth, reach, TILT, turned } from './bend';
 import { HOLES, OUT, OVER } from './leafart';
 import type { Bind } from './skins';
 
@@ -188,8 +188,8 @@ export class Binder {
     const ease = open * open * (3 - 2 * open);
     const size = pageWidth(width, height, h);
     const px = (size.closed + (size.open - size.closed) * ease) * (1 - 0.13 * lift);
-    const tilt = 0.1 + 0.36 * lift;
-    const cam = [(px * 2) / width, (px * 2) / height, 4.6, -0.5 * (1 - ease)];
+    const tilt = TILT + 0.36 * lift;
+    const cam = [(px * 2) / width, (px * 2) / height, CAMERA, -0.5 * (1 - ease)];
     const lean = [Math.cos(tilt), Math.sin(tilt)];
 
     this.flat.use();

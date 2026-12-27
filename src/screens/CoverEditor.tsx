@@ -63,7 +63,7 @@ export function CoverEditor({ bookId }: { bookId: string }) {
     void dropFiles(added.current).catch(() => {});
   };
   useLayer(() => void leave());
-  const save = () => saveBook({ ...book, cover: c }).then(close).catch(fail);
+  const save = () => saveBook({ ...book, cover: c }).then(() => { close(); void dropFiles(added.current).catch(() => {}); }).catch(fail);
   const photo = async () => {
     const [m] = await bringIn((await pickFromGallery()).slice(0, 1));
     if (!m?.thumb) return;

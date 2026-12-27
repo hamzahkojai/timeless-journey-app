@@ -1,19 +1,20 @@
 import { Maximize2, Minimize2, Shuffle, Sticker } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
-import { closedBox, landing, pageWidth, shape, turned } from '../lib/bend';
+import { closedBox, landing, onLeft, pageWidth, shape, turned } from '../lib/bend';
 import { Binder, SPARE } from '../lib/binder';
 import { longDate } from '../lib/dates';
 import { MINE, mineRef } from '../lib/deco';
 import { flight, within } from '../lib/flight';
+import { moves } from '../lib/gifs';
 import { t } from '../lib/lang';
-import { drawCover, drawPage, type Side, type Size } from '../lib/leafart';
+import { drawCover, drawPage, type Live, type Side, type Size } from '../lib/leafart';
 import { skinOf } from '../lib/skins';
 import { saveEntry, useApp } from '../lib/store';
 import { strapOn, unstrap } from '../lib/strap';
 import type { Book, Entry } from '../lib/types';
 import { DecoSheet } from './DecoSheet';
 import { useLayer } from './kit';
-import { Strap } from './pieces';
+import { Strap, Stuck } from './pieces';
 
 type Props = { list: Entry[]; book: Book; open: (e: Entry) => void; /** The phone can't draw it. */ fail: () => void };
 
@@ -48,8 +49,12 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?: number; setAt: (n: number) => void; foot: (seek: (to: number, held: boolean) => void) => ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const close = () => setShut((n) => n + 1);
-  const latest = useRef({ list, book, setAt, fail, close });
-  latest.current = { list, book, setAt, fail, close };
+  // Stickers that move lie over the open page while the book is at rest.
+  const [alive, setAlive] = useState<Alive>();
+  const over = useRef<HTMLDivElement>(null);
+  const show = (on: boolean) => { if (over.current) over.current.style.visibility = on ? 'visible' : 'hidden'; };
+  const latest = useRef({ list, book, setAt, fail, close, setAlive, show });
+  latest.current = { list, book, setAt, fail, close, setAlive, show };
   const motor = useRef<Motor>(undefined);
   const drag = useRef<{ x: number; y: number; now: number; from: number; last: number; time: number; speed: number; moved: boolean; id: number }>(undefined);
   const [round, setRound] = useState(0);
@@ -65,6 +70,13 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
       if (motor.current) motor.current.shut = false;
     }));
   };
+  useEffect(() => {
+    if (!alive) return;
+    let old = false;
+    // The still ones leave the page once these can be seen.
+    void within(Promise.all([...over.current!.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))), 4000).then(() => { if (!old) motor.current?.live(alive.key); });
+    return () => { old = true; };
+  }, [alive]);
   useLayoutEffect(() => { if (shut) void strapOn(strap.current?.firstElementChild); }, [shut]);
   const spot = () => { const c = canvas.current!, b = closedBox(c.offsetWidth, c.offsetHeight); return { left: c.offsetLeft + b.x, top: c.offsetTop + b.y, width: b.w, height: b.h }; };
 
@@ -153,13 +165,19 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
         }}
         onPointerCancel={() => { const d = drag.current; drag.current = undefined; if (d) motor.current?.go(d.from); }}
       />
+      {alive && <div className="alive" ref={over} key={alive.key} style={{ visibility: 'hidden', left: alive.x, top: alive.y, width: alive.w, height: alive.h, transform: `translate(-50%, -50%) rotate(${alive.deg}deg)` }}><Stuck items={alive.items} /></div>}
       {!!shut && canvas.current && <div className="shut" ref={strap} key={shut} style={spot()}><Strap cover={book.cover} loose /></div>}
       {foot((to, held) => { if (to >= 0) void undo(280); motor.current?.seek(to, held); })}
     </>
   );
 }
 
-type Latest = { current: Pick<Props, 'list' | 'book' | 'fail'> & { setAt: (n: number) => void; close: () => void } };
+/** Moving stickers, at their place on the screen. */
+type Alive = Live & { key: string };
+type Latest = { current: Pick<Props, 'list' | 'book' | 'fail'> & { setAt: (n: number) => void; close: () => void; setAlive: (a?: Alive) => void; show: (on: boolean) => void } };
+/** A page without its moving stickers. */
+const BARE = 'bare:';
+const leafOf = (key: string) => parseInt(key.replace(BARE, ''));
 
 /** Moves the book, and draws pages before they are needed. It rests when nothing moves. */
 class Motor {
@@ -186,6 +204,11 @@ class Motor {
   shut = false;
   /** Draws no more pages until it opens, so that nothing gets in the way of what moves. */
   quiet = false;
+  /** The moving stickers of pages that were drawn without them, and the page that has them over it now. */
+  private lives = new Map<string, Live>();
+  private given = '';
+  private loaded = '';
+  private bare = '';
   private tell!: () => void;
   /** The cover and the first two pages are drawn. */
   ready = new Promise<void>((ok) => { this.tell = ok; });
@@ -203,6 +226,8 @@ class Motor {
   private fit() {
     const w = this.canvas.offsetWidth, h = this.canvas.offsetHeight;
     if (!w || !h) return false;
+    this.still();
+    this.given = this.loaded = '';
     const dots = Math.min(devicePixelRatio || 1, 3);
     this.canvas.width = Math.round(w * dots);
     this.canvas.height = Math.round(h * dots);
@@ -214,6 +239,32 @@ class Motor {
       else this.binder = new Binder(this.canvas, tall, this.data.current.book.cover.color, bind);
     }
     return true;
+  }
+
+  /** The moving stickers are ready, so the page underneath goes without. */
+  live(key: string) {
+    if (this.dead || key !== this.given) return;
+    this.loaded = key;
+    this.wake();
+  }
+  private still() {
+    if (!this.bare) return;
+    this.bare = '';
+    this.data.current.show(false);
+  }
+  /** Hands over the moving stickers of the page that lies open. */
+  private give(settled: boolean) {
+    const key = settled && this.now >= 0 ? BARE + this.key(this.now, 'left') : '', l = this.lives.get(key);
+    if (!l || !this.binder.has(key)) { this.still(); return; }
+    if (this.given !== key) {
+      this.still();
+      this.given = key;
+      const { offsetLeft, offsetTop, offsetWidth: w, offsetHeight: h } = this.canvas, p = onLeft(w, h, this.size.h / 1000, l.x, l.y);
+      this.data.current.setAlive({ ...l, key, x: offsetLeft + p.x, y: offsetTop + p.y, w: l.w * p.k, h: l.h * p.k });
+    } else if (this.loaded === key && this.bare !== key) {
+      this.bare = key;
+      this.data.current.show(true);
+    }
   }
 
   go(to: number, speed = this.speed, slow = false) {
@@ -270,6 +321,7 @@ class Motor {
     const settled = this.now === this.goal && this.fan === fan && !this.held;
 
     this.feed(settled);
+    this.give(settled);
     this.binder.draw({ now: this.now, fan: this.fan, curl: this.curl }, this.last, (j) => this.shown(j, 'right'), (j) => this.shown(j, 'left'));
     const at = Math.max(-1, Math.min(this.last, this.seeking ? this.goal : Math.round(this.now)));
     if (at !== this.told) { this.told = at; this.data.current.setAt(at); }
@@ -294,6 +346,7 @@ class Motor {
   /** What to show of a page: until its new look is drawn, the one it had. */
   private shown(j: number, side: Side) {
     const key = this.key(j, side);
+    if (this.bare === BARE + key) return this.bare;
     if (this.binder.has(key)) return key;
     const id = this.entry(j, side)?.id;
     return (id && this.binder.keys().reverse().find((k) => k.startsWith(`${j}:${side}:${id}:`))) || key;
@@ -302,7 +355,7 @@ class Motor {
   /** Draws one missing page at a time, the nearest first, and lets go of the farthest. */
   private feed(settled: boolean) {
     if (this.busy || this.quiet) return;
-    const { book } = this.data.current;
+    const { book, list } = this.data.current;
     const want: [string, () => Promise<HTMLCanvasElement>][] = [
       ['blank:front', () => drawPage(undefined, 'right', this.size, 0)], ['blank:back', () => drawPage(undefined, 'left', this.size, 0)],
       [`cover`, () => drawCover(book, this.size)], ['board', () => drawCover({ name: '', cover: { color: book.cover.color, pattern: 'plain', items: [] } }, { ...this.size, px: 300 })],
@@ -319,10 +372,15 @@ class Motor {
         if (e) want.push([this.key(j, side), () => drawPage(e, side, this.size, j, book.deco)]);
       }
     }
+    const e = list[near];
+    if (settled && this.now >= 0 && e?.stickers.some(moves) && !still()) {
+      const key = BARE + this.key(near, 'left');
+      want.push([key, () => drawPage(e, 'left', this.size, near, book.deco, (l) => this.lives.set(key, l))]);
+    }
     if (['cover', this.key(1, 'right'), this.key(0, 'left')].every((k) => this.binder.has(k))) this.tell();
     const next = want.find(([k]) => !this.binder.has(k));
     const keep = new Set(want.map(([k]) => k));
-    const extra = this.binder.keys().filter((k) => !keep.has(k)).sort((a, b) => Math.abs(parseInt(b) - near) - Math.abs(parseInt(a) - near));
+    const extra = this.binder.keys().filter((k) => !keep.has(k)).sort((a, b) => Math.abs(leafOf(b) - near) - Math.abs(leafOf(a) - near));
     while (extra.length && this.binder.keys().length > 20) this.binder.drop(extra.shift()!);
     if (!next) return;
     this.busy = true;

@@ -2,6 +2,7 @@ import { Maximize2, Music, Pause, Play, Video } from 'lucide-react';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { PATTERNS, artSvg } from '../lib/art';
 import { clock, length, skyCss } from '../lib/dates';
+import { movingFile } from '../lib/gifs';
 import { amount, t } from '../lib/lang';
 import { src } from '../lib/native';
 import { MOODS } from '../lib/prompts';
@@ -10,26 +11,45 @@ import { loadSkin, paintSkin, skinOf, skinReady, strapOf } from '../lib/skins';
 import { packUrl } from '../lib/stickers';
 import { titleOf, visuals } from '../lib/store';
 import { PIECES } from '../lib/strap';
-import type { Book, Entry, Media, PhotoShape, Placed } from '../lib/types';
+import type { Book, Entry, Media, PhotoShape, Placed, WebGif } from '../lib/types';
 
 export function StuckBody({ p }: { p: Placed }) {
   if (p.type === 'art') return <div dangerouslySetInnerHTML={{ __html: artSvg(p.ref) }} />;
   if (p.type === 'pack') return <img className="packed" src={packUrl(p.ref)} alt="" draggable={false} />;
   if (p.type === 'emoji') return <div className="emoji">{p.ref}</div>;
   if (p.type === 'text') return <div className="say" style={{ color: p.color ?? '#fff', textShadow: p.color === '#1a2c40' ? '0 0 4px #fffa' : '0 1px 5px #0009' }}>{p.ref}</div>;
+  if (p.web) return <FromWeb p={p} web={p.web} />;
   if (!p.media) return null;
   // A GIF only moves when the original is shown.
-  const url = /\.gif$/i.test(p.media.file) ? src.file(p.media) : src.thumb(p.media);
+  return <Shaped p={p} url={movingFile(p.media) ? src.file(p.media) : src.thumb(p.media)} />;
+}
+
+/** A GIF that is shown from its website. Without internet, a small card keeps its place. */
+function FromWeb({ p, web }: { p: Placed; web: WebGif }) {
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (!lost) return;
+    const again = () => setLost(false);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [lost]);
+  if (lost) return <div className="nogif" style={{ aspectRatio: `${web.w} / ${web.h}` }}>GIF</div>;
+  return <Shaped p={p} url={web.url} web={web} lost={() => setLost(true)} />;
+}
+
+function Shaped({ p, url, web, lost }: { p: Placed; url: string; web?: WebGif; lost?: () => void }) {
   if (p.shape === 'heart') {
     return (
       <svg viewBox="0 0 100 92" width="100%" style={{ display: 'block' }}>
         <clipPath id={'h' + p.id}><path d="M50 88C6 58 4 32 16 18c11-12 27-8 34 7 7-15 23-19 34-7 12 14 10 40-34 70Z" /></clipPath>
         <path d="M50 92C2 60 0 32 13 15 25 2 43 6 50 19 57 6 75 2 87 15c13 17 11 45-37 77Z" fill="#fffdf7" />
-        <image href={url} width="100" height="92" preserveAspectRatio="xMidYMid slice" clipPath={`url(#h${p.id})`} />
+        <image href={url} width="100" height="92" preserveAspectRatio="xMidYMid slice" onError={lost} clipPath={`url(#h${p.id})`} />
       </svg>
     );
   }
-  return <div className={'photo ' + (p.shape ?? 'print')}><img src={url} alt="" draggable={false} /></div>;
+  // Its shape is known before it has arrived.
+  const own = web && p.shape === 'cut' ? { aspectRatio: `${web.w} / ${web.h}`, borderRadius: web.flat ? '1.6cqw' : undefined } : undefined;
+  return <div className={'photo ' + (p.shape ?? 'print')}><img src={url} alt="" draggable={false} style={own} onError={lost} /></div>;
 }
 
 const SHAPES: [PhotoShape, string][] = [['print', 'Polaroid'], ['cut', t('Asal', 'Original')], ['heart', t('Hati', 'Heart')], ['circle', t('Bulat', 'Circle')], ['stamp', t('Setem', 'Stamp')]];

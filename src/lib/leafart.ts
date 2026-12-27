@@ -3,6 +3,8 @@ import { cover, DISPLAY, fit, loadPhoto, write } from './card';
 import { choose, loadDeco, MINE, place, type Box, type Page } from './deco';
 import { clock, MONTHS, shortDate, sky, weekday } from './dates';
 import { firstName } from './firsts';
+import { moves } from './gifs';
+import { within } from './flight';
 import { src } from './native';
 import { MOODS } from './prompts';
 import { loadSkin, paintSkin, skinOf } from './skins';
@@ -172,12 +174,16 @@ function print(c: Ctx, img: Img, m: Media, x: number, y: number, w: number, h: n
   return { w: pw + edge * 2, h: ph + edge + foot };
 }
 
+/** A picture from a website, if it comes soon and the site lets it be drawn. */
+const fromWeb = (url: string) => within(loadPhoto(url, true), 1500) as Promise<Img | undefined>;
+
 async function placed(c: Ctx, items: Placed[], w: number, h: number) {
   for (const p of items) {
     const size = w * 0.26;
     let img: Img | undefined;
     if (p.type === 'pack') img = await loadPhoto(packUrl(p.ref));
     if (p.type === 'photo' && p.media) img = await loadPhoto(src.thumb(p.media));
+    if (p.web) img = await fromWeb(p.web.url);
     if (p.type === 'art') img = await loadPhoto('data:image/svg+xml,' + encodeURIComponent(artSvg(p.ref).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('width="100%"', 'width="300" height="300"')));
     at(c, p.x * w, p.y * h, p.r, () => {
       c.scale(p.s, p.s);
@@ -306,8 +312,11 @@ function scatter(c: Ctx, page: Page, bits: Bit[], sizes: number[], r: () => numb
 const load = async (m: Media) => (await loadPhoto(src.thumb(m))) ?? (m.kind === 'image' ? loadPhoto(src.full(m)) : undefined);
 const colorOf = (e: Entry, side: Side) => PAPERS[Math.floor(dice(e.id + 'paper')() * PAPERS.length + (side === 'left' ? 0 : 1 + dice(e.id)() * 5)) % PAPERS.length];
 
-/** The left page: the photos, the day and the mood. */
-async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number, bits: Bit[], s: () => number) {
+/** Moving stickers that were left off a page, and the photo they belong on: its middle, its size and how it is turned. */
+export interface Live { x: number; y: number; w: number; h: number; deg: number; items: Placed[] }
+
+/** The left page: the photos, the day and the mood. With `live`, moving stickers are handed over and not drawn. */
+async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number, bits: Bit[], s: () => number, live?: (l: Live) => void) {
   const H = size.h, u = size.unit;
   const pics = visuals(e).slice(0, 3);
   const imgs = await Promise.all(pics.map(load));
@@ -316,7 +325,8 @@ async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number, bits: Bit
   const room = H - foot - 70, mid = 478;
   cloth(c, 130 + r() * 60, H - 40, -7 + r() * 8, 460, 230, pick(['#c8453f', '#4f7f9e', '#6f8f56', '#c88a2f'], r()), r);
   const page: Page = { room: { x: 14, y: 14, w: 896, h: H - 30 }, words: [], photos: [], stuck: [] };
-  const stick = async (w: number, h: number) => { if (e.stickers.length) { c.save(); c.translate(-w / 2, -h / 2); await placed(c, e.stickers, w, h); c.restore(); } };
+  const drawn = live ? e.stickers.filter((p) => !moves(p)) : e.stickers;
+  const stick = async (w: number, h: number) => { if (drawn.length) { c.save(); c.translate(-w / 2, -h / 2); await placed(c, drawn, w, h); c.restore(); } };
 
   // The largest photo carries the writer's own stickers.
   let main: { x: number; y: number; deg: number; w: number; h: number } | undefined;
@@ -357,6 +367,7 @@ async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number, bits: Bit
     c.rotate((m.deg * Math.PI) / 180);
     await stick(m.w, m.h);
     c.restore();
+    live?.({ ...m, items: e.stickers.filter(moves) });
   }
 
   const d = new Date(e.at);
@@ -456,14 +467,15 @@ async function rightPage(c: Ctx, e: Entry, size: Size, r: () => number, deco: Bi
 }
 
 /** One side of a leaf. Without an entry it is a clean sheet. */
-export async function drawPage(e: Entry | undefined, side: Side, size: Size, n: number, deco?: Deco): Promise<HTMLCanvasElement> {
+export async function drawPage(e: Entry | undefined, side: Side, size: Size, n: number, deco?: Deco, live?: (l: Live) => void): Promise<HTMLCanvasElement> {
   const { canvas, c } = board(size, side);
   const r = dice((e?.id ?? 'blank' + n) + side);
   paper(c, size.h, e ? colorOf(e, side) : PAPERS[0], side, r, e && n > 0 ? { n, text: shortDate(e.at) } : undefined);
   if (e) {
     // Stickers have dice of their own, so asking for others leaves the rest of the page as it was.
     const s = dice(`${e.id}${side}${e.deco ?? 0}`);
-    await (side === 'left' ? leftPage : rightPage)(c, e, size, r, await bitsFor(deco, side, s), s);
+    const bits = await bitsFor(deco, side, s);
+    await (side === 'left' ? leftPage(c, e, size, r, bits, s, live) : rightPage(c, e, size, r, bits, s));
   }
   holes(c, size.h, side, size.holes);
   return canvas;
