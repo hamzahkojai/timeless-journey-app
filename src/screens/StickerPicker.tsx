@@ -1,12 +1,11 @@
 import { ImagePlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { ART, artSvg, WORDS } from '../lib/art';
-import { bringIn } from '../lib/add';
 import { t } from '../lib/lang';
+import { addStickers, dropSticker } from '../lib/mine';
 import { src } from '../lib/native';
-import { pickFromGallery } from '../lib/start';
 import { PACKS, packUrl } from '../lib/stickers';
-import { dropFiles, fail, saveSettings, toast, useApp } from '../lib/store';
+import { fail, useApp } from '../lib/store';
 import type { Media, Placed } from '../lib/types';
 import { Sheet } from '../ui/kit';
 
@@ -25,15 +24,8 @@ export function StickerPicker({ open, close, done }: { open: boolean; close: () 
   const stick = (m: Media): NewSticker => ({ type: 'photo', ref: m.id, media: m, shape: /\.(gif|png|webp)$/i.test(m.file) ? 'cut' : 'print' });
   /** Goes straight onto the page. The shape can be changed there. */
   const add = async () => {
-    const uris = (await pickFromGallery()).slice(0, 20);
-    if (!uris.length) return;
-    const all = await bringIn(uris);
-    const media = all.filter((m) => m.kind === 'image' && m.thumb);
-    const other = all.filter((m) => !media.includes(m));
-    if (other.length) void dropFiles(other.map((m) => m.file)).catch(fail);
-    if (!media.length) return all.length ? toast(t('Pilih gambar atau GIF. Video tak boleh jadi stiker.', 'Choose a photo or GIF. Videos can\'t be stickers.')) : undefined;
-    await saveSettings({ myStickers: [...media, ...useApp.getState().settings.myStickers] }).catch(fail);
-    done(media.slice(0, 6).map(stick));
+    const media = await addStickers();
+    if (media.length) done(media.slice(0, 6).map(stick));
   };
   const art = (ids: string[], cols: number) => <div className="stickers" style={{ '--cols': cols } as React.CSSProperties}>{ids.map((id) => <button key={id} aria-label={t(`Stiker ${id.replace('kata-', '')}`, `Sticker ${id.replace('kata-', '')}`)} onClick={() => done([{ type: 'art', ref: id }])} dangerouslySetInnerHTML={{ __html: artSvg(id) }} />)}</div>;
   const pack = PACKS.find((p) => p.id === tab);
@@ -43,7 +35,7 @@ export function StickerPicker({ open, close, done }: { open: boolean; close: () 
         {TABS.map(([id, n]) => <button key={id} className={'chip' + (tab === id ? ' on' : '')} onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }}>{n}</button>)}
       </div>
       <div key={tab} style={{ height: '52vh', containerType: 'inline-size' }}>
-        {pack && <div className="stickers" style={{ '--cols': pack.id.startsWith('met') ? 4 : 5 } as React.CSSProperties}>{pack.refs.map((ref) => <button key={ref} aria-label={t('Stiker', 'Stickers')} onClick={() => done([{ type: 'pack', ref }])}><img src={packUrl(ref)} alt="" loading="lazy" decoding="async" /></button>)}</div>}
+        {pack && <div className="stickers" style={{ '--cols': pack.id.match(/^(met|cut)/) ? 4 : 5 } as React.CSSProperties}>{pack.refs.map((ref) => <button key={ref} aria-label={t('Stiker', 'Stickers')} onClick={() => done([{ type: 'pack', ref }])}><img src={packUrl(ref)} alt="" loading="lazy" decoding="async" /></button>)}</div>}
         {tab === 'drawn' && art(DRAWN, 4)}
         {tab === 'words' && art(SAID, 3)}
         {tab === 'emoji' && <div className="stickers" style={{ '--cols': 6 } as React.CSSProperties}>{EMOJI.map((x) => <button key={x} style={{ fontSize: 34, textAlign: 'center', lineHeight: 1.3 }} onClick={() => done([{ type: 'emoji', ref: x }])}>{x}</button>)}</div>}
@@ -62,7 +54,7 @@ export function StickerPicker({ open, close, done }: { open: boolean; close: () 
               {mine.map((m) => (
                 <div key={m.id} style={{ position: 'relative' }}>
                   <button style={{ width: '100%' }} onClick={() => done([stick(m)])} aria-label={t('Guna gambar ni', 'Use this photo')}><img src={src.thumb(m)} alt="" loading="lazy" style={{ aspectRatio: '1', objectFit: 'cover', borderRadius: 14 }} /></button>
-                  <button className="zap" aria-label={t('Buang dari koleksi', 'Remove from collection')} onClick={() => saveSettings({ myStickers: mine.filter((x) => x.id !== m.id) }).then(() => dropFiles([m.file])).catch(fail)}><X size={14} /></button>
+                  <button className="zap" aria-label={t('Buang dari koleksi', 'Remove from collection')} onClick={() => dropSticker(m).catch(fail)}><X size={14} /></button>
                 </div>
               ))}
             </div>

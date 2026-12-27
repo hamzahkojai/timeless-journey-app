@@ -159,7 +159,7 @@ export function Shelf({ openBook }: { openBook: (b: Book, el: HTMLElement) => vo
               <h2 className="grow">{t('Simpanan', 'Saved')}</h2>{sets.length > 0 && <span className="small soft">{t('Semua folder', 'All folders')}</span>}<ChevronRight size={20} />
             </button>
             {sets.length ? (
-              <div className="hscroll strip">{sets.map(({ f, items }) => <FolderCard key={f.id} f={f} items={items} onClick={() => open({ name: 'folder', id: f.id })} />)}</div>
+              <div className="hscroll strip">{sets.map(({ f, items }) => <FolderCard key={f.id} f={f} items={items} />)}</div>
             ) : (
               <button className="card row" style={{ width: '100%', padding: 16 }} onClick={() => open({ name: 'vault', add: true })}><span className="grow"><strong>{t('Simpan link, gambar dan nota', 'Save links, photos and notes')}</strong><br /><span className="small soft">{t('App susun dalam folder ikut kategori.', 'The app sorts them into folders by topic.')}</span></span><Plus size={22} /></button>
             )}

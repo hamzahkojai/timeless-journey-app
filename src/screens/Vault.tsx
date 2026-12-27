@@ -10,6 +10,7 @@ import { hostOf, REST, STARTERS } from '../lib/sort';
 import { outside, pickFromGallery, shoot } from '../lib/start';
 import { blankEntry, close, fail, open, toast, useApp } from '../lib/store';
 import type { Folder, Item, Media } from '../lib/types';
+import { openFolder } from '../lib/unfold';
 import { useWide } from '../lib/wide';
 import { deleteFolder, deleteItem, dress, keepLink, keepNote, keepPhotos, linkIn, look, mend, moveItem, newFolder, saveFolder, saveItem, setPicture, takePicture } from '../lib/vault';
 import { ask, Sheet, useLayer } from '../ui/kit';
@@ -25,12 +26,12 @@ const newest = (a: { createdAt: number }, b: { createdAt: number }) => b.created
 export const inFolder = (items: Record<string, Item>, id: string) => Object.values(items).filter((i) => i.folderId === id).sort(newest);
 
 /** A coloured folder with what was saved last looking out of it. */
-export function FolderCard({ f, items, onClick }: { f: Folder; items: Item[]; onClick: () => void }) {
+export function FolderCard({ f, items }: { f: Folder; items: Item[] }) {
   const seen = [...items.filter((i) => i.media), ...items.filter((i) => !i.media)].slice(0, 3);
   return (
-    <button className="folder" style={{ '--c': f.color } as React.CSSProperties} onClick={onClick} aria-label={`${f.name}, ${amount(items.length, 'simpanan', 'thing')}`}>
+    <button className="folder" data-folder={f.id} style={{ '--c': f.color } as React.CSSProperties} onClick={(e) => openFolder(f.id, e.currentTarget)} aria-label={`${f.name}, ${amount(items.length, 'simpanan', 'thing')}`}>
       <span className="back" />
-      {seen.map((i, k) => <span key={i.id} className={`peek p${k}`}>{i.media ? <img src={src.thumb(i.media) || src.full(i.media)} alt="" loading="lazy" /> : <span>{i.title || i.note || hostOf(i.url)}</span>}</span>)}
+      {seen.map((i, k) => <span key={i.id} data-peek={i.id} className={`peek p${k}`}>{i.media ? <img src={src.thumb(i.media) || src.full(i.media)} alt="" loading="lazy" /> : <span>{i.title || i.note || hostOf(i.url)}</span>}</span>)}
       <span className="front"><i>{f.face}</i><b className="cut">{f.name}</b><small>{items.length}</small></span>
     </button>
   );
@@ -101,13 +102,13 @@ function ItemCard({ i, side, menu, onClick }: { i: Item; side?: 'l' | 'r'; menu:
   const host = hostOf(i.url);
   if (i.kind === 'link') {
     return (
-      <LinkCard url={i.url!} title={i.title} note={i.note} media={i.media} side={side} big={!side} onClick={onClick}>
+      <LinkCard item={i.id} url={i.url!} title={i.title} note={i.note} media={i.media} side={side} big={!side} onClick={onClick}>
         <button className="dots3" onClick={menu} aria-label={t('Pilihan', 'Options')}><MoreVertical size={17} /></button>
       </LinkCard>
     );
   }
   return (
-    <div className={`keep ${i.kind}`}>
+    <div className={`keep ${i.kind}`} data-item={i.id}>
       <button className="face" onClick={onClick} aria-label={i.title || i.note || host || t('Gambar', 'Photo')}>
         {i.media && <span className="shot2" style={i.kind === 'photo' && i.media.w && i.media.h ? { aspectRatio: Math.max(0.6, Math.min(1.6, i.media.w / i.media.h)) } : undefined}><Pic m={i.media} /></span>}
         {(i.kind !== 'photo' || i.title || i.note) && (
@@ -241,7 +242,7 @@ export function Vault({ add }: { add?: boolean }) {
           <>
             {!all.length && <div className="empty" style={{ paddingTop: 20 }}><h2>{t('Simpan apa-apa je', 'Save anything')}</h2><p>{t('Link resipi, tempat nak pergi, gambar, nota. App susun ikut folder sendiri. Dari app lain pun boleh: tekan Kongsi, pilih Timeless Journey.', 'Recipe links, places to go, photos, notes. The app sorts them into folders. It works from other apps too: tap Share, then choose Timeless Journey.')}</p></div>}
             <div className="folders">
-              {sets.map(({ f, items }) => <FolderCard key={f.id} f={f} items={items} onClick={() => open({ name: 'folder', id: f.id })} />)}
+              {sets.map(({ f, items }) => <FolderCard key={f.id} f={f} items={items} />)}
               <button className="folder none" onClick={() => setMaking(true)}><Plus size={26} /><span>{t('Folder baru', 'New folder')}</span></button>
             </div>
           </>
@@ -266,7 +267,7 @@ export function FolderView({ id }: { id: string }) {
   const now = last.current;
   if (!now) return null;
   return (
-    <div className="screen">
+    <div className="screen" data-page={id}>
       <div className="bar">
         <button className="icon" onClick={close} aria-label={t('Kembali', 'Back')}><ArrowLeft /></button>
         <i className="badge" style={{ background: now.color }}>{now.face}</i>

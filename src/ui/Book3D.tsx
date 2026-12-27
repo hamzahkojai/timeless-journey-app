@@ -1,14 +1,17 @@
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2, Shuffle, Sticker } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { closedBox, landing, pageWidth, shape, turned } from '../lib/bend';
 import { Binder, SPARE } from '../lib/binder';
 import { longDate } from '../lib/dates';
+import { MINE, mineRef } from '../lib/deco';
 import { flight, within } from '../lib/flight';
 import { t } from '../lib/lang';
 import { drawCover, drawPage, type Side, type Size } from '../lib/leafart';
 import { skinOf } from '../lib/skins';
+import { saveEntry, useApp } from '../lib/store';
 import { strapOn, unstrap } from '../lib/strap';
 import type { Book, Entry } from '../lib/types';
+import { DecoSheet } from './DecoSheet';
 import { useLayer } from './kit';
 import { Strap } from './pieces';
 
@@ -19,6 +22,9 @@ export function Book3D(p: Props) {
   const [big, setBig] = useState(false);
   const [at, setAt] = useState(-1);
   useLayer(() => setBig(false), big);
+  const [picking, setPicking] = useState(false);
+  const fail = (x: unknown) => console.warn(x);
+  const none = p.book.deco?.much === 0;
   const e = p.list[Math.max(0, at)];
   const foot = (seek: (to: number, held: boolean) => void) => (
     <div className="fanfoot">
@@ -27,12 +33,14 @@ export function Book3D(p: Props) {
           type="range" className="seek grow" min={-1} max={p.list.length - 1} value={at} aria-label={t('Pilih muka surat', 'Choose a page')} style={{ '--at': `${((at + 1) / p.list.length) * 100}%` } as CSSProperties}
           onChange={(x) => seek(+x.target.value, true)} onPointerUp={() => seek(at, false)} onPointerCancel={() => seek(at, false)} onTouchEnd={() => seek(at, false)} onKeyUp={() => seek(at, false)} onBlur={() => seek(at, false)}
         />
+        {!big && at >= 0 && e && !none && <button className="icon filled" onClick={() => saveEntry({ ...e, deco: (e.deco ?? 0) + 1 }).catch(fail)} aria-label={t('Tukar stiker muka ni', 'Change the stickers on this page')}><Shuffle size={20} /></button>}
+        {!big && <button className="icon filled" onClick={() => setPicking(true)} aria-label={t('Pilih stiker buku', 'Choose the book\'s stickers')}><Sticker size={20} /></button>}
         <button className="icon filled" onClick={() => setBig(!big)} aria-label={big ? t('Kecilkan buku', 'Make the book smaller') : t('Buka buku penuh skrin', 'Open the book full screen')}>{big ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>
       </div>
       <div className="row small soft"><span className="grow cut">{at < 0 ? p.book.name : e && longDate(e.at)}</span><span>{at < 0 ? t('Tap untuk buka', 'Tap to open') : t(`Muka ${at + 1} daripada ${p.list.length}`, `Page ${at + 1} of ${p.list.length}`)}</span></div>
     </div>
   );
-  return <div className={big ? 'binder big' : 'binder'}><Spread key={String(big)} {...p} start={big || at >= 0 ? at : undefined} setAt={setAt} foot={foot} /></div>;
+  return <div className={big ? 'binder big' : 'binder'}><Spread key={String(big)} {...p} start={big || at >= 0 ? at : undefined} setAt={setAt} foot={foot} /><DecoSheet open={picking} close={() => setPicking(false)} book={p.book} /></div>;
 }
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,11 +99,12 @@ function Spread({ list, book, open, fail, start, setAt, foot }: Props & { start?
     return () => { gone = true; clearTimeout(wait); if (fresh) from?.show(); el.removeEventListener('webglcontextlost', lost); el.removeEventListener('webglcontextrestored', again); m?.free(); };
   }, [round]);
 
+  const mine = useApp((s) => s.settings.myStickers);
   const ids = list.map((e) => e.id).join();
   const seen = useRef(ids);
   useEffect(() => {
     if (seen.current !== ids) { seen.current = ids; setShut(0); motor.current?.jump(0); } else motor.current?.wake();
-  }, [ids, list, book]);
+  }, [ids, list, book, mine]);
 
   /** Along the book, also when it lies on its side. */
   const along = (e: PointerEvent) => {
@@ -261,7 +270,7 @@ class Motor {
     const settled = this.now === this.goal && this.fan === fan && !this.held;
 
     this.feed(settled);
-    this.binder.draw({ now: this.now, fan: this.fan, curl: this.curl }, this.last, (j) => this.key(j, 'right'), (j) => this.key(j, 'left'));
+    this.binder.draw({ now: this.now, fan: this.fan, curl: this.curl }, this.last, (j) => this.shown(j, 'right'), (j) => this.shown(j, 'left'));
     const at = Math.max(-1, Math.min(this.last, this.seeking ? this.goal : Math.round(this.now)));
     if (at !== this.told) { this.told = at; this.data.current.setAt(at); }
     if (this.now > -0.4) this.been = true;
@@ -274,7 +283,20 @@ class Motor {
   private entry(j: number, side: Side) { return this.data.current.list[side === 'right' ? j - 1 : j]; }
   private key(j: number, side: Side) {
     const e = this.entry(j, side);
-    return e ? `${j}:${side}:${e.id}:${e.updatedAt}` : side === 'right' ? 'blank:front' : 'blank:back';
+    return e ? `${j}:${side}:${e.id}:${e.updatedAt}:${this.style()}` : side === 'right' ? 'blank:front' : 'blank:back';
+  }
+
+  /** Which stickers the pages were drawn with. */
+  private style() {
+    const d = this.data.current.book.deco;
+    return `${d?.much ?? ''},${d?.themes ?? ''},${d?.themes?.includes(MINE) ? useApp.getState().settings.myStickers.map(mineRef) : ''}`;
+  }
+  /** What to show of a page: until its new look is drawn, the one it had. */
+  private shown(j: number, side: Side) {
+    const key = this.key(j, side);
+    if (this.binder.has(key)) return key;
+    const id = this.entry(j, side)?.id;
+    return (id && this.binder.keys().reverse().find((k) => k.startsWith(`${j}:${side}:${id}:`))) || key;
   }
 
   /** Draws one missing page at a time, the nearest first, and lets go of the farthest. */
@@ -294,7 +316,7 @@ class Motor {
       if (j < 0 || j > this.last + 1 + SPARE) continue;
       for (const side of (j === near + 1 ? ['right', 'left'] : ['left', 'right']) as Side[]) {
         const e = this.entry(j, side);
-        if (e) want.push([this.key(j, side), () => drawPage(e, side, this.size, j)]);
+        if (e) want.push([this.key(j, side), () => drawPage(e, side, this.size, j, book.deco)]);
       }
     }
     if (['cover', this.key(1, 'right'), this.key(0, 'left')].every((k) => this.binder.has(k))) this.tell();
@@ -306,7 +328,11 @@ class Motor {
     this.busy = true;
     const size = this.size;
     void document.fonts.load('500 40px Caveat').catch(() => {}).then(next[1]).then((c) => {
-      if (!this.dead && size === this.size) this.binder.keep(next[0], c);
+      if (this.dead || size !== this.size) return;
+      this.binder.keep(next[0], c);
+      // Its older look has done its work.
+      const [n, side, id] = next[0].split(':');
+      if (id) for (const k of this.binder.keys()) if (k !== next[0] && k.startsWith(`${n}:${side}:${id}:`)) this.binder.drop(k);
     }, (e) => { if (!this.dead) { console.warn(e); this.data.current.fail(); } }).finally(() => { this.busy = false; this.wake(); });
   }
 

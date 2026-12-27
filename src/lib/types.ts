@@ -93,6 +93,8 @@ export interface Entry {
   fav?: boolean;
   first?: First;
   stickers: Placed[];
+  /** How many times the book was asked for other stickers on these pages. */
+  deco?: number;
   createdAt: number;
   updatedAt: number;
   deletedAt?: number;
@@ -108,10 +110,19 @@ export interface Cover {
   items: Placed[];
 }
 
+/** Which stickers a book puts in the empty places of its pages. */
+export interface Deco {
+  /** Ids from deco.ts. */
+  themes?: string[];
+  /** From none (0) to many (3). */
+  much?: number;
+}
+
 export interface Book {
   id: string;
   name: string;
   cover: Cover;
+  deco?: Deco;
   createdAt: number;
   updatedAt: number;
 }

@@ -3,6 +3,7 @@
 - `3d/`: Fluent Emoji oleh Microsoft, lesen MIT (https://github.com/microsoft/fluentui-emoji), diambil melalui `@lobehub/fluent-emoji-3d`. Dikecilkan dan diberi tepi putih.
 - `gif/`: Noto Animated Emoji oleh Google, lesen CC BY 4.0 (https://googlefonts.github.io/noto-emoji-animation/, https://creativecommons.org/licenses/by/4.0/). Dikecilkan dan dikurangkan bingkai.
 - `met/`: The Metropolitan Museum of Art, New York, Open Access, domain awam (CC0, https://www.metmuseum.org/about-the-met/policies-and-documents/open-access). Dipotong dan diberi tepi. Nama fail ialah nombor objek, dan halamannya di `https://www.metmuseum.org/art/collection/search/<nombor>`.
+- `cut/`: Dipotong dari karya Met (CC0, sama seperti di atas) dengan `tools/stickers`, nama fail ialah nombor objek. `setem-<nombor>` ialah setem yang dibuat dari karya Met. Yang lain (tiket, reben, butang dan sebagainya) dilukis untuk app ni dalam `tools/stickers/eph.js`.
 
 ## Karya Met
 
@@ -159,3 +160,165 @@
 - 574279: Shell Amulet, ca. 2649–2100 BCE
 - 587620: Star Amulet, ca. 1802–1450 B.C.
 - 707887: Botanical dish with white sunflower, Chelsea Porcelain Manufactory, ca. 1755
+
+## Stiker potong (Met)
+
+- 2847: Cup and Saucer, Koenigliche Porzellan Manufaktur, ca. 1844–47
+- 8352: Teapot, 1720–35
+- 16840: Brooch, Jaques & Marcus, ca. 1882–92
+- 36515: Cherry Blossoms at Arashiyama, from the series Famous Places of Kyōto, Utagawa Hiroshige, ca. 1834
+- 36737: Morning Glories, Utagawa Hiroshige, ca. 1843
+- 37045: Morning after a Snowfall, the Sumida River, Musashi Province , from the series Views of Famous Places in the Sixty-Odd Provinces, Utagawa Hiroshige, ca. 1853
+- 39799: Under the Wave off Kanagawa (Kanagawa oki nami ura), or The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 45293: Full Moon at Takanawa, Utagawa Hiroshige, ca. 1831
+- 53597: Album Containing Twelve Paintings of Flowers, Unidentified artist, 19th century
+- 54142: Various Moths and Butterflies, Kubo Shunman, 19th century
+- 55571: At Sea off Kazusa (Kazusa no kairo), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 55809: White Heron and Iris, Utagawa Hiroshige
+- 56138: Cherry Blossoms at Yoshino (Yoshino), from the series Snow, Moon, and Flowers (Setsugekka), Katsushika Hokusai, ca. 1833
+- 57007: South Wind, Clear Sky (Gaifū kaisei), also known as Red Fuji, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei), Katsushika Hokusai, ca. 1830–32
+- 82146: Evening dress, ca. 1842
+- 84628: Purse, late 19th–early 20th century
+- 98226: Shoes, early 18th century
+- 112662: Hat, ca. 1805
+- 113201: Bonnet, ca. 1888
+- 113250: Bonnet, ca. 1863
+- 118742: Fan, 1870–89
+- 120449: Fan, 1860s
+- 124364: Locket, ca. 1875
+- 156559: Evening dress, R. H. White & Co., 1885
+- 156865: Purse, fourth quarter 17th century
+- 157262: Parasol, 1850–60
+- 157849: Parasol, 1850–70
+- 159413: Evening dress, 1893
+- 159507: Evening dress, 1858–59
+- 168369: Slippers, 1790–95
+- 168371: Shoes, 1760–75
+- 168710: Hat, ca. 1870
+- 168949: Shoes, 1755–85
+- 170045: Fan, 1885–95
+- 197587: Teapot, ca. 1765
+- 197627: Teapot, ca. 1755–60
+- 201315: Teapot with arms of the Hayes family (part of a service), James Giles, 1760–70
+- 208289: Teapot, ca. 1770
+- 209926: Fan, 1781
+- 236065: Teapot (Théière chinoise), Sèvres Manufactory, 1832–34
+- 334301: Flowers in a Vase, Zacharie Astruc, ca. 1884–1904
+- 334302: Two Roses, Zacharie Astruc, ca. 1884–1904
+- 337712: Flowers: Roses and Lilacs, Paul de Longpré, late 19th–early 20th century
+- 340259: Pear, Anonymous, Italian, Venetian, 18th century, 18th century
+- 357184: The Favorite Cat, Nathaniel Currier, 1838–48
+- 359629: Study of an orchid, "Vanda Roxburgia", James Sowerby, before 1822
+- 359630: Study of a thistle, James Sowerby, before 1822
+- 362253: Two Roses and Two Small Flowers, Anonymous, French, 19th century, 19th century
+- 362558: Botanical Study with a Species of the Nettle Family (genus Urtica), Anonymous, French, 19th century, ca. 1820
+- 364533: A Sheet of Studies of Flowers: A Rose, a Heartsease, a Sweet Pea, a Garden Pea, and a Lax-flowered Orchid, Jacques Le Moyne de Morgues, 16th century
+- 366084: Junonia Orithyia from The Butterflies and Moths of America Part 1, Louis Prang & Co., 1860
+- 366085: The Black Swallowtail from The Butterflies and Moths of America Part 3, Louis Prang & Co., 1862
+- 366733: A Poppy in Three Stages of Flowering, with a Caterpillar, Pupa and Butterfly, Johanna Helena Herolt (née Graff), late 17th–early 18th century
+- 368383: Monarda didyma/ Scarlet Lion's Tail, The Hon. Booth Grey, ca. 1791 (?)
+- 370267: The Birds of America from Drawings Made in the United States, John James Audubon, 1840–44
+- 376665: Study of a red catchfly (Lychnis hirsuta), Herman Saftleven II, 1680
+- 380485: Landscape – Fruit and Flowers, Frances Flora Bond Palmer, 1862
+- 385466: Green Beetle with Brown Legs, Vincent Laurensz van der Vinne, late 17th century
+- 385749: Winged passionflower (Passiflora alata), Sydenham Teak Edwards, 1799
+- 386438: Heather, Sweet Peas and Butterfly, Anonymous, British, 19th century, 19th century
+- 386439: Holly Leaves, Anonymous, British, 19th century, 19th century
+- 392408: Fan Design with Flower Motifs, Anonymous, French, 19th century, 19th century
+- 400113: A Butterfly, Nicolaas Struyk, early 18th–mid 18th century
+- 400114: A Dragonfly, Nicolaas Struyk, early 18th–mid 18th century
+- 400115: A Butterfly, Nicolaas Struyk, early 18th–mid 18th century
+- 402476: The Birds of America from Drawings Made in the United States, John James Audubon, 1842
+- 406106: Pancratium (American narcissus), Georg Dionysius Ehret, ca. 1752
+- 406645: Blue Bird, from the Birds of America series (N4) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1888
+- 406649: Snowy Owl, from the Birds of America series (N4) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1888
+- 406657: Chickadee, from the Birds of America series (N4) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1888
+- 406686: Cardinal Grosbeak, from the Birds of America series (N4) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1888
+- 406687: Horned Owl, from the Birds of America series (N4) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1888
+- 406689: Whip-poor-Will, from the Birds of America series (N4) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1888
+- 406711: Tri-colored Cockatoo, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406712: Swinhoe Pheasant, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406717: Swindern's Love-Bird, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406721: Fiery-Tailed Sun Bird, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406722: Great Bird of Paradise, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406726: Red Bird of Paradise, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406732: Alexandrine Ring Parakeet, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406733: Crimson Topaz, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406739: Black-Throated Golden Pheasant, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406789: Java Peacock, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406840: African Flamingo, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406843: Lyre Bird, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406854: Yellow-Breasted Sun Bird, from the Birds of the Tropics series (N5) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406941: Plate 2, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406983: Plate 3, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406985: Plate 5, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406994: Plate 14, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 406998: Plate 18, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407000: Plate 20, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407004: Plate 23, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407008: Plate 27, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407014: Plate 33, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407018: Plate 37, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407019: Plate 38, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407020: Plate 39, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407035: Plate 44, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407041: Plate 50, from the Fans of the Period series (N7) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407057: Bluefish, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407059: Blowfish, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407066: Crab, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407069: Flying Fish, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407070: Goldfish, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407074: Lobster, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407078: Pampano, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407079: Perch, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407090: Red Snapper, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407095: Sea Bass, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 407104: Sunfish, from the Fish from American Waters series (N8) for Allen & Ginter Cigarettes Brands, Allen & Ginter, 1889
+- 409126: Bloodhound, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409129: Camel, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409133: Elephant, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409135: Fox, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409138: Giraffe, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409140: Grizzly Bear, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409155: Kangaroo, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409161: Lion, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409162: Llama, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409182: Walrus, from the Quadrupeds series (N21) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409633: Amandava, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409658: Blue Bullfinch, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409663: Canary Bird, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409670: Indigo Bird, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409674: Madagascar Grosbeak, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409675: Mariposa, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409690: Pastor, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409696: Red-headed Bunting, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409702: Scarlet Finch, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409708: Swallow Dicaeum, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409710: Troupial, from the Song Birds of the World series (N23) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 409846: Giraffe, from the Wild Animals of the World series (N25) for Allen & Ginter Cigarettes, Allen & Ginter, 1888
+- 409862: Opossum, from the Wild Animals of the World series (N25) for Allen & Ginter Cigarettes, Allen & Ginter, 1888
+- 409880: Raccoon, from the Wild Animals of the World series (N25) for Allen & Ginter Cigarettes, Allen & Ginter, 1888
+- 409891: Tiger, from the Wild Animals of the World series (N25) for Allen & Ginter Cigarettes, Allen & Ginter, 1888
+- 409894: Virginian Deer, from the Wild Animals of the World series (N25) for Allen & Ginter Cigarettes, Allen & Ginter, 1888
+- 410438: Order of the Elephant, Denmark, from the World's Decorations series (N30) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 410441: Order of the Golden Fleece, Austria, from the World's Decorations series (N30) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 410451: Order of Leopold, Belgium, from the World's Decorations series (N30) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 410506: Order of the Sun and Lion, Persia, from the World's Decorations series (N30) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 410510: Military Order of William Netherlands of Holland, from the World's Decorations series (N30) for Allen & Ginter Cigarettes, Allen & Ginter, 1890
+- 412718: Sulfur Peacock Moth from "The Butterflies and Moths of America" Part 2, Louis Prang & Co., 1862
+- 412754: Grammophora Trisignata, from "The Butterflies and Moths of America", Part 4, Louis Prang & Co., 1862
+- 412756: Arctia Virgo from The Butterflies and Moths of America Part 5, Louis Prang & Co., 1862
+- 426478: Study of a Plant with Red-Purple Flowers (Sebastiana africana purpurea), Maria Moninckx, 1695
+- 436528: Irises, Vincent van Gogh, 1890
+- 436535: Wheat Field with Cypresses, Vincent van Gogh, 1889
+- 437864: Vase of Flowers and Conch Shell, Anne Vallayer-Coster, 1780
+- 437881: Young Woman with a Water Pitcher, Johannes Vermeer, ca. 1662
+- 468816: Key, 15th century
+- 468844: Key, 15th century
+- 468859: Key, 15th century
+- 468912: Key, 15th century
+- 468921: Key, 14th century
+- 471435: Purse, late 15th century
+- 697835: A Dictamnus, Balthasar van der Ast, ca. 1620–30
+- 708061: Cobweb Valentine, Anonymous, 1810–30
+- 708084: Valentine with Cobweb, Anonymous, 1841

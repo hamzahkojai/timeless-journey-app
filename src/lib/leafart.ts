@@ -1,13 +1,14 @@
 import { artSvg, PATTERNS } from './art';
 import { cover, DISPLAY, fit, loadPhoto, write } from './card';
+import { choose, loadDeco, MINE, place, type Box, type Page } from './deco';
 import { clock, MONTHS, shortDate, sky, weekday } from './dates';
 import { firstName } from './firsts';
 import { src } from './native';
 import { MOODS } from './prompts';
 import { loadSkin, paintSkin, skinOf } from './skins';
 import { packUrl } from './stickers';
-import { titleOf, visuals } from './store';
-import type { Book, Entry, Media, Placed } from './types';
+import { titleOf, useApp, visuals } from './store';
+import type { Book, Deco, Entry, Media, Placed } from './types';
 
 /** Draws the pages of the scrapbook. A page is 1000 wide, and things may stick out a little past its edge. */
 export const OUT = 80, OVER = 60;
@@ -21,8 +22,6 @@ const INK = '#2b2a33', CLAY = '#b4553a';
 const PAPERS = ['#f6ead0', '#f3b9bd', '#f4e08a', '#cfdcb8', '#e2c795', '#c3d6de', '#f2cdae', '#dccbe0'];
 const TABS = ['#f0c763', '#d9534f', '#e8b48c', '#8fb08c', '#7fa3bd', '#f4e3bd'];
 const TAPES = ['#e6cf86', '#e9a7a2', '#a9c3a0', '#a8c0d4', '#d9b98c'];
-const CARDS = '400553 400554 400557 400559 400566 400568 400569 400576 400578 400580 400581 400587 400588 400593 400596 400599 409697'.split(' ');
-const CUTS = '381609 381610 381611 381612 412753 412757 571025 574279 587620'.split(' ');
 
 /** The same page always looks the same. */
 export function dice(seed: string) {
@@ -272,11 +271,43 @@ function holes(c: Ctx, h: number, side: Side, spots = HOLES) {
   }
 }
 
+type Art = Img | HTMLCanvasElement;
+interface Bit { art: Art; shape: number; /** A card or a painting, which is a rectangle. */ flat: boolean }
+const sizeOf = (a: Art) => ('naturalWidth' in a ? { w: a.naturalWidth, h: a.naturalHeight } : { w: a.width, h: a.height });
+
+/** The stickers this page gets by itself. */
+async function bitsFor(deco: Deco | undefined, side: Side, r: () => number): Promise<Bit[]> {
+  const mine = useApp.getState().settings.myStickers;
+  const refs = choose(deco, mine, side, r);
+  const arts = await Promise.all(refs.map((x) => loadDeco(x, mine).catch(() => undefined)));
+  return arts.flatMap((art, i) => { if (!art) return []; const s = sizeOf(art); return [{ art, shape: s.w / s.h, flat: refs[i].startsWith('met/') || refs[i].startsWith(MINE) }]; });
+}
+function stickOn(c: Ctx, b: Bit, x: number, y: number, w: number, deg: number, deep = 0.7) {
+  const h = w / b.shape;
+  at(c, x, y, deg, () => { shadow(c, true, deep); c.drawImage(b.art, -w / 2, -h / 2, w, h); shadow(c, false); });
+}
+/** What something covers once it is turned. */
+function around(x: number, y: number, w: number, h: number, deg: number): Box {
+  const a = Math.abs((deg * Math.PI) / 180), bw = w * Math.cos(a) + h * Math.sin(a), bh = w * Math.sin(a) + h * Math.cos(a);
+  return { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh };
+}
+/** Puts the stickers where nothing is, the first ones largest. */
+function scatter(c: Ctx, page: Page, bits: Bit[], sizes: number[], r: () => number) {
+  bits.forEach((b, i) => {
+    const deg = (r() - 0.5) * 26;
+    // The room is looked for with its turned size.
+    const t = around(0, 0, b.shape, 1, deg), spot = place(page, t.w / t.h, sizes[Math.min(i, sizes.length - 1)], 120, r);
+    if (!spot) return;
+    stickOn(c, b, spot.x + spot.w / 2, spot.y + spot.h / 2, (spot.w / t.w) * b.shape, deg);
+    page.stuck.push(spot);
+  });
+}
+
 const load = async (m: Media) => (await loadPhoto(src.thumb(m))) ?? (m.kind === 'image' ? loadPhoto(src.full(m)) : undefined);
 const colorOf = (e: Entry, side: Side) => PAPERS[Math.floor(dice(e.id + 'paper')() * PAPERS.length + (side === 'left' ? 0 : 1 + dice(e.id)() * 5)) % PAPERS.length];
 
 /** The left page: the photos, the day and the mood. */
-async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number) {
+async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number, bits: Bit[], s: () => number) {
   const H = size.h, u = size.unit;
   const pics = visuals(e).slice(0, 3);
   const imgs = await Promise.all(pics.map(load));
@@ -284,8 +315,7 @@ async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number) {
   const foot = Math.min(H * 0.24, 86 * u * 0.72);
   const room = H - foot - 70, mid = 478;
   cloth(c, 130 + r() * 60, H - 40, -7 + r() * 8, 460, 230, pick(['#c8453f', '#4f7f9e', '#6f8f56', '#c88a2f'], r()), r);
-  const card = await loadPhoto(packUrl('met/' + pick(CARDS, r())));
-  const cut = await loadPhoto(packUrl('met/' + pick(CUTS, r())));
+  const page: Page = { room: { x: 14, y: 14, w: 896, h: H - 30 }, words: [], photos: [], stuck: [] };
   const stick = async (w: number, h: number) => { if (e.stickers.length) { c.save(); c.translate(-w / 2, -h / 2); await placed(c, e.stickers, w, h); c.restore(); } };
 
   // The largest photo carries the writer's own stickers.
@@ -293,6 +323,7 @@ async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number) {
   const put = (i: number, x: number, y: number, w: number, h: number, deg: number) => {
     const p = shown[i];
     const got = print(c, p.img, p.m, x, y, w, h, deg, (pw, ph) => { if (!i) main = { x, y, deg, w: pw, h: ph }; });
+    page.photos.push(around(x, y, got.w, got.h, deg));
     tape(c, x + (r() - 0.5) * got.w * 0.4, y - got.h / 2 + 24, deg + (r() - 0.5) * 16, r);
   };
   const a = (r() < 0.5 ? -1 : 1) * (2 + r() * 3);
@@ -316,8 +347,8 @@ async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number) {
       if (e.mood != null) write(c, { lines: [MOODS[e.mood].face], font: '250px sans-serif', step: 280, height: 0 }, 0, -140, '#000', 'center');
       main = { x: mid, y: 60 + room * 0.45, deg: a, w, h };
     });
+    page.photos.push(around(mid, 60 + room * 0.45, w + 60, h + 60, a));
     tape(c, mid, 60 + room * 0.45 - h / 2 - 20, a + 3, r, 240);
-    if (card) at(c, 770, 50 + room * 0.8, 9, () => { shadow(c); c.drawImage(card, -120, -120 * (card.naturalHeight / card.naturalWidth), 240, 240 * (card.naturalHeight / card.naturalWidth)); });
   }
   if (main) {
     const m = main;
@@ -333,21 +364,29 @@ async function leftPage(c: Ctx, e: Entry, size: Size, r: () => number) {
     const w = 720, h = foot * 0.8;
     scrap(c, w, h, '#fbf3dd', r, 6);
     write(c, { lines: [String(d.getDate())], font: `800 ${h * 0.62}px ${DISPLAY}`, step: h, height: h }, -w / 2 + h * 0.5, -h / 2, CLAY, 'center');
+    page.words.push(around(420, H - foot / 2 - 26, w - 40, h, 3));
     const left = -w / 2 + h * 1.02;
     const lines = [`${MONTHS[d.getMonth()]} ${d.getFullYear()}`, `${weekday(e.at)}, ${clock(e.at)}`];
     lines.forEach((l, i) => write(c, line(c, l, i ? 500 : 700, i ? HAND : DISPLAY, i ? [18 * u, 10 * u] : [13 * u, 7 * u], w / 2 - left - 30), left, i ? h * 0.04 : -h * 0.3, i ? '#6a5a48' : INK));
   });
-  if (e.mood != null && shown.length) at(c, 850, H - foot * 0.62, 10, () => write(c, { lines: [MOODS[e.mood!].face], font: `${foot * 0.52}px sans-serif`, step: foot * 0.6, height: 0 }, 0, -foot * 0.3, '#000', 'center'));
-  else if (cut) { const w = 230, h = (w * cut.naturalHeight) / cut.naturalWidth; at(c, 860, H - 120, -8 + r() * 20, () => { shadow(c, true, 0.6); c.drawImage(cut, -w / 2, -h / 2, w, h); }); }
+  if (e.mood != null && shown.length) {
+    at(c, 850, H - foot * 0.62, 10, () => write(c, { lines: [MOODS[e.mood!].face], font: `${foot * 0.52}px sans-serif`, step: foot * 0.6, height: 0 }, 0, -foot * 0.3, '#000', 'center'));
+    page.words.push({ x: 850 - foot * 0.32, y: H - foot * 0.94, w: foot * 0.64, h: foot * 0.64 });
+  } else if (bits.length) {
+    // The corner beside the date is always free.
+    const b = bits.shift()!, w = Math.min(215, foot * 0.95 * b.shape), x = 876, y = H - foot * 0.52, deg = -10 + s() * 24;
+    stickOn(c, b, x, y, w, deg);
+    page.stuck.push(around(x, y, w, w / b.shape, deg));
+  }
+  scatter(c, page, bits, [420, 350, 290, 250], s);
 }
 
 /** The right page: the words, and whatever else belongs to the day. */
-async function rightPage(c: Ctx, e: Entry, size: Size, r: () => number) {
+async function rightPage(c: Ctx, e: Entry, size: Size, r: () => number, deco: Bit[], s: () => number) {
   const H = size.h, u = size.unit, L = 110, W = 830;
   const pics = visuals(e);
   const rest = (await Promise.all(pics.slice(3, 5).map(async (m) => ({ m, img: await load(m) })))).filter((p): p is { m: Media; img: Img } => !!p.img);
-  const card = await loadPhoto(packUrl('met/' + pick(CARDS, r())));
-  const cut = await loadPhoto(packUrl('met/' + pick(CUTS, r())));
+  const page: Page = { room: { x: 96, y: 16, w: 890, h: H - 34 }, words: [], photos: [], stuck: [] };
   const bits = [e.place?.name && `📍 ${e.place.name.split(',')[0]}`, e.songs[0] && `♪ ${e.songs[0].title}`, e.first && `${e.first.face} ${firstName(e.first)}`, e.tags.length > 0 && e.tags.slice(0, 3).map((t) => `#${t}`).join(' ')].filter((x): x is string => !!x).slice(0, 3);
   const row = 25 * u, base = H - 50 - bits.length * row;
   const title = titleOf(e), text = e.text.trim();
@@ -363,18 +402,14 @@ async function rightPage(c: Ctx, e: Entry, size: Size, r: () => number) {
     c.moveTo(L, y);
     c.bezierCurveTo(L + W * 0.3, y - 12, L + W * 0.6, y + 12, L + W * 0.86, y - 4);
     c.stroke();
+    page.words.push({ x: L - 10, y: 50, w: W + 10, h: y - 30 });
     y += 44;
   }
   const room = base - low - y - 40;
   if (text) {
     const b = fit(c, text, (p) => `500 ${p}px ${HAND}`, [22 * u, 15.5 * u], W - 110, room - 110, 1.16);
     const h = Math.min(room, Math.max(b.height + 120, room * 0.5));
-    const spare = room - h;
-    if (spare > 240 && !rest.length && card) at(c, 780, base - spare * 0.5, 8, () => {
-      const q = Math.min(spare * 0.95, 420), w = (q * card.naturalWidth) / card.naturalHeight;
-      shadow(c);
-      c.drawImage(card, -w / 2, -q / 2, w, q);
-    });
+    page.words.push({ x: L, y: y - 10, w: W, h: h + 20 });
     at(c, L + W / 2, y + h / 2, (r() - 0.5) * 3, () => {
       scrap(c, W, h, '#fdf6e2', r, 9);
       c.fillStyle = 'rgba(96,130,160,.26)';
@@ -382,32 +417,54 @@ async function rightPage(c: Ctx, e: Entry, size: Size, r: () => number) {
       write(c, b, -W / 2 + 55, -h / 2 + 60, INK);
     });
     tape(c, L + W * 0.5, y + 4, -3 + r() * 6, r, 230);
-    if (spare > 200 && cut) at(c, 300, base - spare * 0.45, -10, () => { const w = 250; shadow(c, true, 0.6); c.drawImage(cut, -w / 2, (-w / 2) * (cut.naturalHeight / cut.naturalWidth), w, w * (cut.naturalHeight / cut.naturalWidth)); });
-  } else if (card) {
-    const q = Math.min(room * 0.8, 900), w = (q * card.naturalWidth) / card.naturalHeight;
-    at(c, L + W * 0.46, y + room * 0.5, -5, () => { shadow(c, true, 1.2); c.drawImage(card, -w / 2, -q / 2, w, q); });
-    tape(c, L + W * 0.46, y + room * 0.5 - q / 2 + 10, 4, r, 220);
-    if (cut) at(c, 780, y + room * 0.72, 12, () => { const k = 300; shadow(c, true, 0.6); c.drawImage(cut, -k / 2, (-k / 2) * (cut.naturalHeight / cut.naturalWidth), k, k * (cut.naturalHeight / cut.naturalWidth)); });
+  } else if (deco.length && room > 260) {
+    // Without words, one sticker is the picture of the page.
+    const b = deco.shift()!, x = L + W * 0.47, y0 = y + room * (0.46 + s() * 0.05), deg = (s() - 0.5) * 9;
+    const q = Math.min(room * 0.74, 900, (W * 0.74) / b.shape, sizeOf(b.art).h * 3), w = q * b.shape;
+    if (!b.flat) at(c, x + (s() - 0.5) * 40, y0, -deg * 0.8 + 3, () => {
+      // Something cut out lies on a sheet of its own.
+      const sw = Math.min(W * 0.86, Math.max(w * 0.86, q * 0.6)), sh = Math.min(room * 0.88, Math.max(q * 0.86, sw * 0.8));
+      scrap(c, sw, sh, pick(['#fdf6e2', '#f7ead2', '#eef1e4', '#f8e6e1'], s()), s, 9);
+      const lines = s();
+      c.fillStyle = lines < 0.75 ? 'rgba(120,130,150,.2)' : 'transparent';
+      for (let i = -sw / 2 + 40; i < sw / 2 - 12; i += 40) if (lines < 0.4) c.fillRect(i, -sh / 2 + 12, 2, sh - 24);
+      for (let i = -sh / 2 + 40; i < sh / 2 - 12; i += 40) c.fillRect(-sw / 2 + 12, i, sw - 24, 2);
+      page.stuck.push(around(x, y0, sw * 0.8, sh * 0.8, 0));
+      tape(c, 0, -sh / 2 + 6, 3, s, 220);
+    });
+    stickOn(c, b, x, y0, w, deg, 1.1);
+    page.stuck.push(around(x, y0, w * 0.86, q * 0.86, deg));
+    if (b.flat) tape(c, x, y0 - q / 2 + 10, 4, s, 220);
   }
-  rest.forEach((p, i) => print(c, p.img, p.m, rest.length > 1 ? L + W * (0.25 + i * 0.5) : L + W / 2, base - low / 2, rest.length > 1 ? 410 : 620, low + 40, i ? 4 : -4));
+  rest.forEach((p, i) => {
+    const x = rest.length > 1 ? L + W * (0.25 + i * 0.5) : L + W / 2, deg = i ? 4 : -4;
+    const got = print(c, p.img, p.m, x, base - low / 2, rest.length > 1 ? 410 : 620, low + 40, deg);
+    page.photos.push(around(x, base - low / 2, got.w, got.h, deg));
+  });
   if (pics.length > 5) at(c, 880, base - low + 10, 8, () => { scrap(c, 150, 90, '#d9534f', r, 4); write(c, { lines: [`+${pics.length - 5}`], font: `800 48px ${DISPLAY}`, step: 90, height: 0 }, 0, -45, '#fff', 'center'); });
   bits.forEach((t, i) => {
     const b = line(c, t, 500, HAND, [17 * u, 13 * u], W - 60);
     c.font = b.font;
     const w = Math.min(W, c.measureText(b.lines[0]).width + 60);
+    page.words.push({ x: L + (i % 2) * 40, y: base + row * i, w, h: row });
     at(c, L + w / 2 + (i % 2) * 40, base + row * (i + 0.5), i % 2 ? 1.5 : -1.5, () => {
       scrap(c, w, row * 0.86, ['#f7dfa0', '#d3e2ea', '#ecc9c2'][i], r, 4);
       write(c, b, -w / 2 + 30, -b.height / 2, INK);
     });
   });
+  scatter(c, page, deco, [480, 420, 360, 310, 270, 240], s);
 }
 
 /** One side of a leaf. Without an entry it is a clean sheet. */
-export async function drawPage(e: Entry | undefined, side: Side, size: Size, n: number): Promise<HTMLCanvasElement> {
+export async function drawPage(e: Entry | undefined, side: Side, size: Size, n: number, deco?: Deco): Promise<HTMLCanvasElement> {
   const { canvas, c } = board(size, side);
   const r = dice((e?.id ?? 'blank' + n) + side);
   paper(c, size.h, e ? colorOf(e, side) : PAPERS[0], side, r, e && n > 0 ? { n, text: shortDate(e.at) } : undefined);
-  if (e) await (side === 'left' ? leftPage : rightPage)(c, e, size, r);
+  if (e) {
+    // Stickers have dice of their own, so asking for others leaves the rest of the page as it was.
+    const s = dice(`${e.id}${side}${e.deco ?? 0}`);
+    await (side === 'left' ? leftPage : rightPage)(c, e, size, r, await bitsFor(deco, side, s), s);
+  }
   holes(c, size.h, side, size.holes);
   return canvas;
 }

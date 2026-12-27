@@ -5,6 +5,14 @@ export interface Pack { id: string; name: string; refs: string[] }
 const pack = (id: string, name: string, dir: string, codes: string): Pack => ({ id, name, refs: codes.split(' ').map((c) => `${dir}/${c}`) });
 
 export const PACKS: Pack[] = [
+  pack('cut-bunga', t('Bunga vintaj', 'Vintage flowers'), 'cut', '366733 364533 385749 334302 697835 376665 359629 359630 426478 708061 708084 337712 362253 368383 340259 386439 334301 53597 386438 392408 406106 362558 380485 437864'),
+  pack('cut-kupu', t('Rama-rama', 'Butterflies'), 'cut', '366084 366085 412718 412756 412754 400113 400114 385466 54142 400115'),
+  pack('cut-burung', t('Burung', 'Birds'), 'cut', '406649 406687 406686 406711 406712 406717 406721 406722 406726 406732 406733 406739 406789 406840 406854 409633 409658 409663 409670 409674 409675 409690 409696 409702 409708 409710 402476 370267 406645 406657 406689 406843'),
+  pack('cut-kertas', t('Setem & tiket', 'Stamps & tickets'), 'cut', 'bunting butang filem hati-biru hati-merah label mohor nota-muzik par-avion reben-biru reben-merah reben-pink renda setem-36515 setem-36737 setem-37045 setem-39799 setem-436528 setem-436535 setem-437881 setem-45293 setem-55571 setem-55809 setem-56138 setem-57007 tiket-biru tiket-masuk tiket-merah'),
+  pack('cut-antik', t('Barang lama', 'Old treasures'), 'cut', '468921 468859 468844 468912 468816 120449 118742 170045 209926 197627 201315 208289 197587 8352 236065 157849 157262 168371 168949 168369 98226 113201 168710 112662 113250 471435 84628 156865 124364 2847 156559 159507 82146 159413 16840 410451 410510 410438 410441 410506'),
+  pack('cut-gaya', t('Gaya dulu-dulu', 'Vintage ladies'), 'cut', '406941 406985 406994 407000 407004 407008 407019 407041 406998 407014 406983 407020 407035 407018'),
+  pack('cut-haiwan', t('Haiwan vintaj', 'Vintage animals'), 'cut', '409135 409138 409846 409155 409133 409161 409891 409880 409182 409129 409162 409862 357184 409894 409126 409140'),
+  pack('cut-laut', t('Laut vintaj', 'Vintage sea'), 'cut', '407070 407074 407066 407078 407090 407104 407059 407069 407057 407079 407095'),
   pack('met-bunga', t('Bunga & rama-rama', 'Flowers & butterflies'), 'met', '381609 381610 381611 381612 412753 412757 461193 203453 400553 400554 400555 400557 400559 400560 400562 400566 400568 400569 400570 400574 400576 400577 400578 400580 400581 400587 400588 400589 400593 400596 400598 400599'),
   pack('met-laut', t('Laut', 'Sea'), 'met', '587620 574279 254294 571025 571037 559983 544214 205005 254779 39799 55900 55901 57007 56700 57000'),
   pack('met-langit', t('Langit', 'Sky'), 'met', '444408 193606 194191 451859 447143 452295 447019 35886 370637 49927 36509 55809 56727 45293'),
@@ -20,4 +28,4 @@ export const PACKS: Pack[] = [
   pack('jalan', t('Jalan 3D', '3D travel'), '3d', '2708-fe0f 1f697 1f6f5 1f6b2 1f682 1f6a2 1f680 1f6f8 1f3d6-fe0f 1f3dd-fe0f 1f3d5-fe0f 1f5fc 1f3a1 1f3a2 1f5fa-fe0f 1f9ed 1f9f3 1f4cd 1f30d 1f54c 1f54b 1f3e0 1f3d4-fe0f 1f3aa 26fa'),
   pack('benda', t('Benda 3D', '3D objects'), '3d', '1f4f7 1f4f8 1f3a5 1f39e-fe0f 1f3a7 1f3b5 1f3b6 1f3b8 1f3a4 1f4fb 1f4bf 1f4fc 1f3ae 1f579-fe0f 26bd 1f3c0 1f3f8 1f3c6 1f3a8 1f4da 1f4d6 270f-fe0f 1f4cc 1f4ce 1f4a1 1f570-fe0f 1f48e 1f451 1f380 1f381 1f388 1f389 1f38a 1f9f8 1f4b0 1f511 1f56f-fe0f 1f52e 1f455 1f45f 1f576-fe0f 1f484'),
 ];
-export const packUrl = (ref: string) => (/^(gif|3d|met)\/[\w-]+$/.test(ref) ? `stickers/${ref}.webp` : '');
+export const packUrl = (ref: string) => (/^(gif|3d|met|cut)\/[\w-]+$/.test(ref) ? `stickers/${ref}.webp` : '');

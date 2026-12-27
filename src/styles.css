@@ -492,6 +492,20 @@ h3 { font-size: 1rem; }
 .binder:not(.big) { background: radial-gradient(75% 46% at 50% 42%, color-mix(in srgb, var(--gold) 17%, transparent), transparent); }
 .binder canvas { opacity: 0; flex: 1; min-height: 0; width: 100%; height: 0; display: block; touch-action: none; }
 .binder .seek { touch-action: none; }
+.decotiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.decotile { position: relative; padding: 10px 6px 11px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: center; text-align: center; transition: transform 0.2s var(--ease); }
+.decotile:active { transform: scale(0.96); }
+.decotile.on { box-shadow: inset 0 0 0 2px var(--gold); }
+.decotile b { font-size: 0.8rem; font-weight: 600; line-height: 1.2; }
+.decotile .trio { display: flex; justify-content: center; align-items: center; height: 58px; overflow: hidden; max-width: 100%; }
+.decotile .trio img { width: 42px; flex: none; height: 54px; object-fit: contain; filter: drop-shadow(0 2px 3px #0005); }
+.decotile .trio img + img { margin-left: -14px; }
+.decotile .trio img:nth-child(1) { transform: rotate(-9deg); }
+.decotile .trio img:nth-child(3) { transform: rotate(8deg); }
+.decotile i { position: absolute; top: 7px; right: 7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #1a2c40; }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 22px; background: var(--deep); }
+.seg button { flex: 1; text-align: center; min-height: 40px; border-radius: 18px; color: var(--soft); font-size: 0.88rem; }
+.seg .on { background: var(--raise); color: var(--ink); font-weight: 600; }
 .binder.big { position: fixed; inset: 0; z-index: 8; padding: var(--top) 0 var(--bottom); background: radial-gradient(circle at 50% 45%, #3b2419, #170c08 75%); color: #f8f1e4; --soft: #d8c5b2; --card: #ffffff1c; }
 .binder.big .fanfoot { display: flex; align-items: center; gap: 22px; padding: 0 22px 6px; }
 .binder.big .fanfoot > :first-child { flex: 1; order: 1; }
@@ -554,6 +568,20 @@ h3 { font-size: 1rem; }
 .peek.p1 { left: 29%; top: 0; transform: rotate(2deg); }
 .peek.p2 { left: 50%; top: 6%; transform: rotate(8deg); }
 .folder:active .peek { transform: translateY(-8px) rotate(0); }
+/* A folder on its way open, over everything else: its two halves with the pictures between them. See unfold.ts. */
+.unfold { position: absolute; inset: 0; z-index: 12; overflow: hidden; pointer-events: none; }
+.unfold .folder { position: absolute; flex: none; aspect-ratio: auto; transform-origin: 0 0; will-change: transform, opacity; }
+.unfold .rear { z-index: 1; }
+.unfold .fore { z-index: 3; }
+.unfold .rear .front { display: none; }
+.unfold .fore :is(.back, .peek) { display: none; }
+.unfold .front { transform-origin: 50% 100%; }
+/* Hides the cards of the page until the pictures are on their way. */
+.pagesheet { position: absolute; inset: 0; z-index: 1; background: inherit; pointer-events: none; }
+.screen[data-page] > .bar { position: relative; z-index: 2; }
+.flyer { position: absolute; z-index: 2; will-change: transform, opacity; }
+.flyer > div { position: absolute; inset: 0; transform-origin: 0 0; }
+.flyer > div > i { position: absolute; inset: 0; border: 0 solid #fffaf0; }
 .folder.none { border: 2px dashed var(--faint); border-radius: 16px; aspect-ratio: auto; min-height: 120px; color: var(--soft); display: grid; place-content: center; justify-items: center; gap: 6px; }
 .hscroll.strip { margin: 0 -18px; padding: 4px 18px 2px; gap: 14px; }
 .strip .folder { flex: 0 0 138px; }
@@ -575,7 +603,7 @@ h3 { font-size: 1rem; }
 /* A link: a thick card in the colours of its picture, which stands in front of it */
 .linkcard { --edge: color-mix(in srgb, var(--tone), #000 62%); --rx: 0deg; --ry: 0deg; --gx: 30%; --turn: 0deg; --dx: 0px; perspective: 780px; padding-top: 10px; touch-action: pan-y; animation: pass linear both; animation-timeline: view(); }
 /* Under a photo the edge is dark glass, which goes with any picture. */
-.linkcard:has(.glow img) { --edge: #0a111b; }
+.linkcard.lit { --edge: #0a111b; }
 .linkcard.l { --turn: 7deg; --dx: 6px; }
 .linkcard.r { --turn: -7deg; --dx: -6px; }
 .linkcard.big { --turn: -4deg; --dx: -4px; perspective: 1100px; }
@@ -585,7 +613,7 @@ h3 { font-size: 1rem; }
   box-shadow: var(--dx) 1px 0 -1px var(--edge), var(--dx) 5px 0 -1px var(--edge), 0 22px 30px -10px #0009, 0 6px 12px #0004; }
 .held .slab { transition-duration: 0.12s; }
 .glow { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
-.glow img { position: absolute; inset: -20%; width: 140%; height: 140%; object-fit: cover; filter: blur(22px) saturate(1.5); }
+.glow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .glow::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(165deg, #ffffff24, #0b132038 34%, #0b1320b8 72%); box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #ffffff1f; }
 .linkcard .face { position: relative; display: block; width: 100%; text-align: left; transform-style: preserve-3d; }
 .linkcard .face:active { opacity: 1; }

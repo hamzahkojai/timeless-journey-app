@@ -2,10 +2,11 @@ import { App as Phone } from '@capacitor/app';
 import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { BookMarked, CalendarDays, FolderHeart, Camera, Images, Map as MapIcon, Mic, PenLine, Video } from 'lucide-react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closedBox } from './lib/bend';
 import { arrive, flight, takeOff, within } from './lib/flight';
 import { unstrap } from './lib/strap';
+import { screensChanged, unfolding } from './lib/unfold';
 import openingWide from './assets/opening-wide.mp4';
 import openingFilm from './assets/opening.mp4';
 import { lang, t, type Lang } from './lib/lang';
@@ -57,6 +58,8 @@ const enter = (s: Screen) =>
   s.name === 'editor' ? { y: '100%' } : (s.name === 'entry' || s.name === 'then') && tapped ? { clipPath: tapped, opacity: 0.4, scale: 0.96 } : s.name === 'story' ? { clipPath: `circle(0% at 88% 6%)` } : { x: '100%' };
 
 const ease = [0.2, 0.8, 0.2, 1] as const;
+/** A folder's page fades early but is taken away only once its pictures are back in the folder, since that costs a moment. */
+const GONE = { opacity: [1, 0, 0], transition: { duration: 0.85, times: [0, 0.34, 1], ease: 'easeOut' as const } };
 const TABS: [Tab, string, typeof Images][] = [['shelf', t('Rak', 'Shelf'), BookMarked], ['calendar', t('Kalendar', 'Calendar'), CalendarDays], ['media', 'Media', Images], ['map', t('Peta', 'Map'), MapIcon]];
 const WAYS: [Way, string, string, typeof Images, string][] = [
   ['write', t('Tulis', 'Write'), t('Mula dengan muka surat kosong', 'Start with a blank page'), PenLine, '#f2c979'], ['gallery', t('Dari galeri', 'From gallery'), t('Tarikh dan lokasi ikut gambar', 'Date and place come from the photo'), Images, '#8fb8ea'],
@@ -103,7 +106,8 @@ function Splash({ ready, gone }: { ready: boolean; gone: () => void }) {
   );
 }
 
-function Render({ s }: { s: Screen }) {
+/** Drawn again only for its own reasons: opening or closing one screen leaves the others alone, so the movement isn't held up. */
+const Render = memo(({ s }: { s: Screen }) => {
   switch (s.name) {
     case 'book': return <BookView bookId={s.bookId} />;
     case 'entry': return <EntryView id={s.id} list={s.list} />;
@@ -127,7 +131,8 @@ function Render({ s }: { s: Screen }) {
     case 'then': return <ThenStory years={s.years} year={s.year} />;
     case 'story': return <Story ids={s.ids} title={s.title} />;
   }
-}
+});
+const [Home, Calendar, Medias, Places] = [memo(Shelf), memo(CalendarView), memo(MediaView), memo(MapView)];
 
 /** The book leaves the shelf and flies to where its 3D twin lies, which then opens. Only transforms move, so it stays smooth while the pages are drawn. */
 function Opening({ book, from, done }: { book: Book; from: DOMRect; done: () => void }) {
@@ -280,6 +285,12 @@ export function App() {
     return () => dark.removeEventListener('change', set);
   }, [settings.theme, settings.font, settings.palette, settings.wall]);
 
+  const before = useRef(stack);
+  useLayoutEffect(() => {
+    screensChanged(before.current, stack);
+    before.current = stack;
+  }, [stack]);
+
   const openBook = (book: Book, el: HTMLElement) => {
     if (opening) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return open({ name: 'book', bookId: book.id });
@@ -291,6 +302,10 @@ export function App() {
     open({ name: 'book', bookId: book.id });
   };
 
+  const latest = useRef(openBook);
+  latest.current = openBook;
+  const [toBook] = useState(() => (book: Book, el: HTMLElement) => latest.current(book, el));
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="app">
@@ -298,10 +313,10 @@ export function App() {
           <>
             <AnimatePresence initial={false}>
               <motion.div key={tab} style={{ position: 'absolute', inset: 0 }} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.24, ease }}>
-                {tab === 'shelf' && <Shelf openBook={openBook} />}
-                {tab === 'calendar' && <CalendarView />}
-                {tab === 'media' && <MediaView />}
-                {tab === 'map' && <MapView />}
+                {tab === 'shelf' && <Home openBook={toBook} />}
+                {tab === 'calendar' && <Calendar />}
+                {tab === 'media' && <Medias />}
+                {tab === 'map' && <Places />}
               </motion.div>
             </AnimatePresence>
             <nav className="tabs">
@@ -316,8 +331,8 @@ export function App() {
               {stack.map((s) => (
                 <motion.div
                   key={s.key} style={{ position: 'absolute', inset: 0, zIndex: 2 }}
-                  initial={s.name === 'book' && opening ? { opacity: 0 } : enter(s)} animate={{ x: 0, y: 0, opacity: 1, scale: 1, ...(s.name === 'story' ? { clipPath: 'circle(150% at 88% 6%)' } : s.name === 'entry' || s.name === 'then' ? { clipPath: full, transitionEnd: { clipPath: 'none' } } : {}) }}
-                  exit={s.name === 'editor' ? { y: '100%' } : s.name === 'story' || s.name === 'entry' || s.name === 'then' ? { opacity: 0, scale: 0.94 } : { x: '100%' }} transition={{ duration: 0.34, ease }}
+                  initial={(s.name === 'book' && opening) || (s.name === 'folder' && unfolding(s.id)) ? { opacity: 0 } : enter(s)} animate={{ x: 0, y: 0, opacity: 1, scale: 1, ...(s.name === 'story' ? { clipPath: 'circle(150% at 88% 6%)' } : s.name === 'entry' || s.name === 'then' ? { clipPath: full, transitionEnd: { clipPath: 'none' } } : {}) }}
+                  exit={s.name === 'editor' ? { y: '100%' } : s.name === 'folder' ? GONE : s.name === 'story' || s.name === 'entry' || s.name === 'then' ? { opacity: 0, scale: 0.94 } : { x: '100%' }} transition={{ duration: 0.34, ease }}
                 ><Render s={s} /></motion.div>
               ))}
             </AnimatePresence>
