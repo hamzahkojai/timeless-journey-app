@@ -1,17 +1,17 @@
 {
-  "code": 51,
-  "version": "1.43",
-  "url": "https://raw.githubusercontent.com/hamzahkojai/timeless-journey-app/76fdb6e4e477f7999857bf07dfb47c409892fd5c/download/timeless-journey-early.apk",
-  "size": 22368820,
-  "sha256": "e0d37c8c5e95b794232424e7ea800061f6b5c6e24e0119dcf85fb889950d7437",
+  "code": 52,
+  "version": "1.44",
+  "url": "https://raw.githubusercontent.com/hamzahkojai/timeless-journey-app/221c8bb91fa80541862149bbc34daca68aca2303/download/timeless-journey-early.apk",
+  "size": 22890464,
+  "sha256": "c39b99d9f13d133de064e25c9e7ce3bea83a7890522975e0de85061d350f0be0",
   "ms": [
-    "Icon app baru: kertas yang melipat jadi huruf J",
-    "Animasi pembukaan baru yang nampak real: jurnal kulit terbuka, gambar keluar, lepas tu kertas terbang dan melipat jadi icon",
-    "Ada versi lebar sendiri untuk tablet"
+    "Kelip biru masa buka app dah tak ada",
+    "Tulisan Timeless Journey dalam animasi pembukaan lebih tajam dan bergaya",
+    "Icon J dan jurnal biru bersih, tak ada bayang yang kacau"
   ],
   "en": [
-    "New app icon: a sheet of paper folded into a J",
-    "New realistic opening film: a leather journal opens, photos come out, and a page flies out and folds into the icon",
-    "Its own wide version for tablets"
+    "No more blue flash when the app opens",
+    "A sharper, more elegant Timeless Journey title in the opening film",
+    "The J icon and the blue journal are clean, without distracting shadows"
   ]
 }
